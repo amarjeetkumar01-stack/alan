@@ -1,19 +1,26 @@
-import { motion, useReducedMotion } from 'framer-motion';
-import SectionHeader from './SectionHeader';
+import { services } from "../content";
 
-const SERVICES = [
-  { num: '01', title: 'Brand Collaborations', desc: 'Strategic partnerships with AI, Crypto, and tech brands. Authentic campaigns that drive real engagement and awareness.' },
-  { num: '02', title: 'AI Agent Development', desc: 'Custom AI agents with memory, tool calling, automation, and multi-step workflows built for creators, startups, and businesses.' },
-  { num: '03', title: 'AI Content Strategy', desc: 'Content systems, launch campaigns, and growth strategies that help AI products reach the right audience.' },
-  { num: '04', title: 'Crypto Partnerships', desc: 'Content marketing, product launches, community campaigns, ambassador programs, and long-term collaborations for Web3 projects.' },
-];
-
+/** Rows with a big mono number. Hover: paper-2 fills from the left, the arrow turns to point up-right. */
 export default function Services() {
-  const reduced = useReducedMotion();
   return (
-    <section id="services" className="shell section services-section">
-      <SectionHeader eyebrow="Services" title="What I" highlight="offer." subtext="Partnering with AI, crypto, and tech brands to build, launch, and grow." action={<a href="#contact" className="text-link">Find your next move <span aria-hidden="true">↗</span></a>} />
-      <div className="service-list">{SERVICES.map(service => <motion.a key={service.num} href="#contact" className="service-row" initial={{ opacity: reduced ? 1 : 0, y: reduced ? 0 : 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: reduced ? 0 : 0.6 }}><span className="service-number">{service.num}</span><h3>{service.title}</h3><p>{service.desc}</p><span className="service-arrow" aria-hidden="true">↗</span></motion.a>)}</div>
+    <section id="services" className="section services" aria-labelledby="services-title">
+      <div className="container">
+        <p className="label" data-reveal="fade">Services</p>
+        <h2 id="services-title" className="section-title" data-reveal="heading">How I can <span className="hl">help</span></h2>
+        <ul className="service-list">
+          {services.map((s) => (
+            <li key={s.num} data-reveal="fade">
+              <a className="service-row" href="#contact">
+                <span className="service-fill" aria-hidden="true" />
+                <span className="service-num">{s.num}</span>
+                <span className="service-title">{s.title}</span>
+                <span className="service-desc">{s.desc}</span>
+                <span className="service-arrow" aria-hidden="true">→</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
     </section>
   );
 }

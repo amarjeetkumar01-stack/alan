@@ -1,52 +1,49 @@
 # Alan
 
-A personal portfolio built to showcase my work, ideas and experiments in AI. modern web developer and content creation X
+Portfolio of Alan (@alannnfx): AI creator and ghostwriter. I write, launch and explain AI products on X.
 
-## About
+Live: https://alann.site
 
-I'm a builder, frontend developer and content creator on **X (Twitter)** where I share practical AI tools, model comparisons, developer workflows, a sucessful CT guy on X and emerging creator
+## Design
 
-I enjoy building modern web, experimenting with the latest Ai models and truning complex ideas into simple, useful products and creating content on X for paid promo and doing Social Media Marketing
+Paper, ink and one signal colour (orange). Editorial and calm, with three moments that share one visual language:
 
-## What I Do
+- a live ASCII portrait in the hero (WebGL, decode intro, cursor lens, dissolves on scroll)
+- a pinned 3D card deck for the 12 launches in Selected work
+- ASCII 3D objects and an ASCII "ALAN" wordmark in the footer
 
-- Build AI-powered web applications
-- Design modern frontend interfaces
-- Explore AI models and developer tools
-- Create educational content on X
-- Collaborate with AI startups on product launches and creator campaigns
+Liquid glass (real SVG refraction in Chromium, blur fallback in Safari and Firefox) is the material for the nav,
+the hero chip, primary buttons, the deck rail and the tool chips. A glass capsule bends real 3D type in the
+Ghostwriter / AI creator opener. Light and dark themes both work, including the ASCII canvases.
 
-## Overview
+## Stack
 
-This project is designed as a fast, responsive single-page portfolio with smooth animations and a minimal dark interface. It reflects the way I like building products—simple, interactive, and performance focused.
+- React 18 + Vite + TypeScript
+- GSAP (ScrollTrigger, SplitText) and Lenis on one clock for all motion
+- three.js, React Three Fiber and drei, lazy loaded for the glass lens section only
+- Tailwind CSS 3 with the design tokens in `src/styles/tokens.css`
+- Fonts: Geist, Geist Mono (variable) and Instrument Serif italic, self hosted in `public/fonts`
 
-## Built With
+## Where things live
 
-- **React + Vite** — Fast development workflow
-- **TypeScript** — Safer and scalable code
-- **Tailwind CSS** — Custom UI system
-- **Framer Motion** — Page and component animations
-- **GSAP** — Scroll interactions and timelines
+| Path | What |
+|---|---|
+| `src/content.ts` | All copy and data: profile, works, earlier work, experience, services, tools, contact |
+| `src/styles/tokens.css` | Colours, type scale, radii, eases, glass, dark theme |
+| `src/lib/motion.ts` | Lenis setup, smooth anchor scroll, section reveals |
+| `src/components/` | Sections and the kit components (AsciiPortrait, AsciiFooter, LiquidGlass, WorksStack, GlassLens3D) |
+| `public/media/` | Portrait, ASCII posters and loops, work screenshots, logos |
 
-## Highlights
+To add testimonials, fill `experience[0].testimonials` in `src/content.ts` with real quotes only. The block stays
+hidden while the list is empty.
 
-- Smooth page transitions
-- Interactive project showcase
-- Responsive layout across devices
-- Custom animation system
-- Optimized production build
+## Run it
 
-## Why I Built This
+```bash
+npm install
+npm run dev      # local dev server
+npm run build    # type check + production build into dist/
+npm run preview  # serve the build
+```
 
-Instead of using a template, I wanted a portfolio that represents how I approach design and development. Every section focuses on readability, motion, and user experience while keeping the interface lightweight.
-
-## Future Improvements
-
-- Blog integration
-- Case studies
-- More AI projects
-- Performance optimizations
-
----
-
-Built by **Alan**
+Reduced motion is respected everywhere: no smooth scroll, no pins, posters instead of canvases.

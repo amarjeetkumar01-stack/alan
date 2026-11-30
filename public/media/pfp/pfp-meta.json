@@ -1,0 +1,15 @@
+{
+ "bar_px_1600": [
+  580,
+  742,
+  206,
+  52
+ ],
+ "bar_norm": [
+  0.3625,
+  0.4637,
+  0.1288,
+  0.0325
+ ],
+ "source": "X profile image of @alannnfx (400px), Real-ESRGAN realesr-general-x4v3 x4 + 20% Lanczos blend"
+}
