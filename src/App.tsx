@@ -4,12 +4,12 @@ import Nav from "./components/Nav";
 import Hero from "./components/Hero";
 import LensSection from "./components/LensSection";
 import Experience from "./components/Experience";
-import WorksStack from "./components/WorksStack";
+import Works from "./components/Works";
+import Thread from "./components/Thread";
 import EarlierWork from "./components/EarlierWork";
 import Services from "./components/Services";
 import DailyStack from "./components/DailyStack";
 import Footer from "./components/Footer";
-import { showMetrics, works } from "./content";
 import { ScrollTrigger, prefersReducedMotion, scrollToTarget, setupReveals, startLenis } from "./lib/motion";
 import { useTheme } from "./lib/theme";
 
@@ -88,12 +88,13 @@ export default function App() {
         <Hero introStarted={introStarted} reduced={reduced} theme={theme} colors={colors} />
         <LensSection colors={colors} reduced={reduced} />
         <Experience />
-        <WorksStack works={works} showMetrics={showMetrics} />
+        <Works />
         <EarlierWork />
         <Services />
         <DailyStack />
       </main>
       <Footer theme={theme} colors={colors} />
+      <Thread reduced={reduced} />
     </div>
   );
 }

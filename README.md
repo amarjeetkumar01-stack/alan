@@ -9,11 +9,14 @@ Live: https://alann.site
 Paper, ink and one signal colour (orange). Editorial and calm, with three moments that share one visual language:
 
 - a live ASCII portrait in the hero (WebGL, decode intro, cursor lens, dissolves on scroll)
-- a pinned 3D card deck for the 12 launches in Selected work
+- a work stream for the 12 launches: drafts flow in on 3D lanes, pass through a glass node with the portrait,
+  and come out as launch cards. Scrolling speeds it up, hover pauses a lane, a click expands the launch
 - ASCII 3D objects and an ASCII "ALAN" wordmark in the footer
 
+A thread line runs down the page through every section label and into the work node, drawing itself as you scroll.
+
 Liquid glass (real SVG refraction in Chromium, blur fallback in Safari and Firefox) is the material for the nav,
-the hero chip, primary buttons, the deck rail and the tool chips. A glass capsule bends real 3D type in the
+the hero chip, primary buttons, the work node and the tool chips. A glass capsule bends real 3D type in the
 Ghostwriter / AI creator opener. Light and dark themes both work, including the ASCII canvases.
 
 ## Stack
@@ -31,7 +34,7 @@ Ghostwriter / AI creator opener. Light and dark themes both work, including the 
 | `src/content.ts` | All copy and data: profile, works, earlier work, experience, services, tools, contact |
 | `src/styles/tokens.css` | Colours, type scale, radii, eases, glass, dark theme |
 | `src/lib/motion.ts` | Lenis setup, smooth anchor scroll, section reveals |
-| `src/components/` | Sections and the kit components (AsciiPortrait, AsciiFooter, LiquidGlass, WorksStack, GlassLens3D) |
+| `src/components/` | Sections and the kit components (AsciiPortrait, AsciiFooter, LiquidGlass, GlassLens3D), Works (stream and detail), Thread |
 | `public/media/` | Portrait, ASCII posters and loops, work screenshots, logos |
 
 To add testimonials, fill `experience[0].testimonials` in `src/content.ts` with real quotes only. The block stays
@@ -46,4 +49,5 @@ npm run build    # type check + production build into dist/
 npm run preview  # serve the build
 ```
 
-Reduced motion is respected everywhere: no smooth scroll, no pins, posters instead of canvases.
+Reduced motion is respected everywhere: no smooth scroll, no pins, no thread, posters instead of canvases, and the
+work stream becomes a plain grid.

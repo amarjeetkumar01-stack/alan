@@ -10,7 +10,7 @@ export default function Footer({ theme, colors }: { theme: Theme; colors: ThemeC
     <footer id="contact" className="footer" aria-labelledby="contact-title">
       <div className="container foot-top">
         <div>
-          <p className="label" data-reveal="fade"><i className="pulse-dot" aria-hidden="true" /> Contact</p>
+          <p className="label" data-reveal="fade" data-thread-anchor><i className="pulse-dot" aria-hidden="true" /> Contact</p>
           <h2 id="contact-title" className="section-title" data-reveal="heading">
             {contact.title[0]}<br /><span className="hl">{contact.title[1]}</span>
           </h2>

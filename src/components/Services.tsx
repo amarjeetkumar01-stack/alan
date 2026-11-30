@@ -5,7 +5,7 @@ export default function Services() {
   return (
     <section id="services" className="section services" aria-labelledby="services-title">
       <div className="container">
-        <p className="label" data-reveal="fade">Services</p>
+        <p className="label" data-reveal="fade" data-thread-anchor>Services</p>
         <h2 id="services-title" className="section-title" data-reveal="heading">How I can <span className="hl">help</span></h2>
         <ul className="service-list">
           {services.map((s) => (

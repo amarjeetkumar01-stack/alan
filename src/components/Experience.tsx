@@ -46,7 +46,7 @@ export default function Experience() {
   return (
     <section id="experience" className="section experience" aria-labelledby="experience-title">
       <div className="container">
-        <p className="label" data-reveal="fade">Writing · Experience</p>
+        <p className="label" data-reveal="fade" data-thread-anchor>Writing · Experience</p>
         <h2 id="experience-title" className="section-title" data-reveal="heading">What I <span className="hl">do</span></h2>
         <div className="exp-grid">
           {experience.map((x, i) => (

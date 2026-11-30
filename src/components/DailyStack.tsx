@@ -117,7 +117,7 @@ export default function DailyStack() {
   return (
     <section id="tools" className="section stack" aria-labelledby="stack-title">
       <div className="container">
-        <p className="label" data-reveal="fade">Daily stack</p>
+        <p className="label" data-reveal="fade" data-thread-anchor>Daily stack</p>
         <h2 id="stack-title" className="section-title" data-reveal="heading">What I <span className="hl">use</span></h2>
         <p className="section-intro" data-reveal="fade">The models and tools I reach for every day to research, write and build.</p>
       </div>
