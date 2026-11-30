@@ -53,22 +53,8 @@ function supportsSvgBackdrop() {
   return chromium && CSS.supports("backdrop-filter", "url(#a)");
 }
 
-/** Maps depend only on size and shape, so elements of the same size (marquee copies, chips) share one. */
-const mapCache = new Map<string, string>();
-const idle = (cb: () => void) => {
-  const w = window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number; cancelIdleCallback?: (id: number) => void };
-  if (w.requestIdleCallback) { const id = w.requestIdleCallback(cb, { timeout: 600 }); return () => w.cancelIdleCallback?.(id); }
-  const id = window.setTimeout(cb, 16); return () => window.clearTimeout(id);
-};
-
 /** Builds the displacement map. R = x offset, G = y offset, 128 = no offset. */
 function displacementMap(w: number, h: number, radius: number, bezel: number) {
-  const key = `${w}x${h}:${radius}:${bezel}`;
-  const hit = mapCache.get(key); if (hit) return hit;
-  const url = buildMap(w, h, radius, bezel); mapCache.set(key, url); return url;
-}
-
-function buildMap(w: number, h: number, radius: number, bezel: number) {
   const c = document.createElement("canvas"); c.width = w; c.height = h;
   const x = c.getContext("2d")!; const img = x.createImageData(w, h); const d = img.data;
   const r = Math.min(radius, w / 2, h / 2), b = Math.max(1, Math.min(bezel, r || bezel, w / 2, h / 2));
@@ -122,10 +108,7 @@ export default function LiquidGlass({
     ro.observe(el); return () => { ro.disconnect(); clearTimeout(t); };
   }, []);
 
-  useEffect(() => {
-    if (!svgOk || !size || size.w <= 0 || size.h <= 0) return;
-    return idle(() => setMap(displacementMap(size.w, size.h, radius, bezel)));
-  }, [svgOk, size?.w, size?.h, radius, bezel]);
+  useEffect(() => { if (svgOk && size && size.w > 0 && size.h > 0) setMap(displacementMap(size.w, size.h, radius, bezel)); }, [svgOk, size?.w, size?.h, radius, bezel]);
 
   // global light: the glint angle follows the cursor anywhere on the page
   useEffect(() => {
@@ -173,7 +156,7 @@ export default function LiquidGlass({
         <svg aria-hidden width="0" height="0" style={{ position: "absolute", width: 0, height: 0 }} colorInterpolationFilters="sRGB">
           <filter id={id} x="0" y="0" width={size!.w} height={size!.h} filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse">
             <feImage href={map} x="0" y="0" width={size!.w} height={size!.h} result="map" preserveAspectRatio="none" />
-            {/* primitives must be direct children of <filter>: a <g> wrapper would hide them and the filter would only show the map */}
+            {/* primitives must be direct children of <filter>: inside a <g> they are ignored and the glass only shows the map */}
             {(["R", "G", "B"] as const).map((c, i) => (
               <Fragment key={c}>
                 <feDisplacementMap ref={(n) => { if (n) scaleRef.current[i] = n; }} in="SourceGraphic" in2="map" scale={refraction * ch[i]} xChannelSelector="R" yChannelSelector="G" result={`d${c}`} />

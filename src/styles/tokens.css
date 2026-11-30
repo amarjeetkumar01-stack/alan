@@ -1,82 +1,40 @@
-/* Alan portfolio design tokens (from the redesign kit, design/tokens.css). Tailwind v3 maps them in tailwind.config.js. */
-:root {
-  /* palette: paper + ink + one signal accent (taken from the pfp: off-white paper, black ink, the redaction bar) */
-  --paper: #EFEDE8;        /* page background, matches the pfp paper */
-  --paper-2: #E7E4DD;      /* raised surfaces, section bands */
-  --paper-3: #DCD8CF;      /* hairline fills, skeletons */
-  --ink: #0D0D0F;          /* text, ASCII glyphs */
-  --ink-2: #2A2A2E;        /* secondary text */
-  --mute: #67655F;         /* captions, meta (4.9:1 on paper) */
-  --line: rgb(13 13 15 / 0.12);
-  --line-strong: rgb(13 13 15 / 0.22);
-  --accent: #FF4F1A;       /* signal orange: the eye bar, live dots, one CTA. Never body text on paper. */
-  --accent-ink: #C23A0E;   /* accent for small text on paper (4.6:1) */
-  --accent-soft: rgb(255 79 26 / 0.14);
-
-  /* ASCII glyph greys (read at runtime by the canvases) */
-  --ascii-dust: #A8A49B;
-  --ascii-mute: #B4B0A7;
-  --tear-rim: #FBFAF6;     /* the torn paper edge of the cursor reveal */
-
-  /* glass */
-  --glass-tint: rgb(255 255 255 / 0.18);
-  --glass-tint-strong: rgb(255 255 255 / 0.32);
-  --glass-edge: rgb(255 255 255 / 0.65);
-  --glass-shadow: 0 1px 0 rgb(255 255 255 / 0.55) inset, 0 -1px 0 rgb(0 0 0 / 0.06) inset, 0 18px 40px -18px rgb(13 13 15 / 0.35), 0 2px 6px rgb(13 13 15 / 0.08);
-  --glass-blur: 14px;
-  --glass-saturate: 165%;
+/* alann.site tokens. One direction: dark, type-led, monochrome, one blue signal. Nothing else. */
+@font-face{font-family:"Switzer";src:url("/media/fonts/Switzer-Variable.woff2") format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:"Departure Mono";src:url("/media/fonts/DepartureMono-Regular.woff2") format("woff2");font-weight:400;font-display:swap}
+:root{
+  /* colour: contrast on --bg in brackets */
+  --bg:#0B0B0A;        /* page */
+  --bg-2:#131312;      /* raised rows, hover fills */
+  --line:#242422;      /* 1px rules */
+  --fg:#ECEAE4;        /* bone: text, ascii glyphs (17.2:1) */
+  --fg-2:#A9A79F;      /* secondary text (8.4:1) */
+  --mute:#807E78;      /* labels, meta (4.9:1) */
+  --signal:#5B7CFF;    /* the only colour: status dot, eye bar, focus ring, active row bar (5.4:1) */
+  --paper:#ECEAE4;     /* footer flips to bone */
+  --ink:#0B0B0A;
 
   /* type */
-  --font-sans: "Geist", "Inter", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
-  --font-serif: "Instrument Serif", "Times New Roman", serif; /* italic highlight words only */
-  --fs-display: clamp(3.25rem, 8.4vw, 9.5rem);   /* hero H1 */
-  --fs-h1: clamp(2.5rem, 5.6vw, 6rem);            /* section titles */
-  --fs-h2: clamp(1.75rem, 3vw, 3rem);
-  --fs-h3: clamp(1.25rem, 1.6vw, 1.625rem);
-  --fs-body: clamp(1rem, 0.95rem + 0.2vw, 1.125rem);
-  --fs-small: 0.875rem;
-  --fs-micro: 0.75rem;     /* mono labels, uppercase, +0.08em tracking */
-  --lh-tight: 0.92;
-  --lh-snug: 1.12;
-  --lh-body: 1.55;
-  --tracking-display: -0.045em;
-  --tracking-title: -0.03em;
-  --tracking-label: 0.08em;
+  --font-sans:"Switzer",ui-sans-serif,system-ui,sans-serif;
+  --font-mono:"Departure Mono",ui-monospace,monospace;
+  --fs-giant:clamp(9rem,31vw,34rem);   /* hero name */
+  --fs-foot:51.5vw;                      /* footer wordmark: "alan" spans the full width */
+  --fs-display:clamp(3rem,7.4vw,8.5rem); /* section titles */
+  --fs-statement:clamp(2rem,4.3vw,4.9rem);
+  --fs-lead:clamp(1.25rem,1.6vw,1.625rem);
+  --fs-body:1.0625rem;  /* 17px */
+  --fs-small:0.875rem;  /* 14px */
+  --fs-meta:0.75rem;    /* 12px mono */
+  --lh-tight:.92; --lh-title:1.0; --lh-body:1.5;
+  --tr-giant:-.06em; --tr-display:-.045em; --tr-statement:-.035em; --tr-body:-.01em; --tr-mono:0;
+  --w-giant:600; --w-display:520; --w-body:420;
 
-  /* space + shape */
-  --gutter: clamp(1rem, 3vw, 2.5rem);
-  --section-y: clamp(6rem, 14vh, 11rem);
-  --maxw: 1440px;
-  --r-xs: 8px; --r-sm: 14px; --r-md: 22px; --r-lg: 32px; --r-pill: 999px;
+  /* grid: 12 columns, full bleed */
+  --cols:12; --gutter:20px; --margin:clamp(16px,2.2vw,32px);
+  --section-y:clamp(96px,14vw,200px);
 
   /* motion */
-  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);       /* gsap "expo.out"-like, default for reveals */
-  --ease-inout: cubic-bezier(0.65, 0, 0.35, 1);     /* "power3.inOut", section wipes */
-  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1); /* small overshoot for glass hover */
-  --dur-1: 160ms;  /* hover color */
-  --dur-2: 320ms;  /* hover move, glass press */
-  --dur-3: 700ms;  /* reveal */
-  --dur-4: 1100ms; /* hero intro pieces */
-  color-scheme: light;
+  --ease-out:cubic-bezier(.19,1,.22,1);      /* expo out */
+  --ease-in-out:cubic-bezier(.77,0,.175,1);  /* quart in out */
+  --dur-1:.35s; --dur-2:.6s; --dur-3:.9s; --dur-4:1.2s;
 }
-
-:root[data-theme="dark"] {
-  --paper: #0B0B0C; --paper-2: #141416; --paper-3: #1E1E21;
-  --ink: #EFEDE8; --ink-2: #C9C6BF; --mute: #8C8A84;
-  --line: rgb(239 237 232 / 0.10); --line-strong: rgb(239 237 232 / 0.2);
-  --accent-ink: #FF7A4D;
-  --ascii-dust: #4F4D48; --ascii-mute: #3B3A37; --tear-rim: #2B2B30;
-  --glass-tint: rgb(255 255 255 / 0.06); --glass-tint-strong: rgb(255 255 255 / 0.12); --glass-edge: rgb(255 255 255 / 0.28);
-  --glass-shadow: 0 1px 0 rgb(255 255 255 / 0.18) inset, 0 18px 40px -18px rgb(0 0 0 / 0.8);
-  color-scheme: dark;
-}
-
-html { background: var(--paper); color: var(--ink); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
-::selection { background: var(--ink); color: var(--paper); }
-.label { font: 500 var(--fs-micro)/1 var(--font-mono); letter-spacing: var(--tracking-label); text-transform: uppercase; color: var(--mute); }
-.hl { font-family: var(--font-serif); font-style: italic; font-weight: 400; letter-spacing: -0.01em; }
-/* paper grain, 3.5 % */
-.grain::after { content: ""; position: fixed; inset: -50%; pointer-events: none; z-index: 100; opacity: .035;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
-@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; scroll-behavior: auto !important; } }
+@media (max-width:767px){:root{--cols:4;--gutter:12px}}

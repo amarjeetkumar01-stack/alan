@@ -1,12 +1,12 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import "./styles/tokens.css";
 import "lenis/dist/lenis.css";
-import "./index.css";
-import App from "./App";
+import "./styles/tokens.css";
+import "./styles/site.css";
+import Site from "./components/Site";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <App />
+    <Site />
   </StrictMode>,
 );

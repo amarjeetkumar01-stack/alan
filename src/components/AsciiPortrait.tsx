@@ -11,6 +11,7 @@
  *  - Dust: a few faint dots in the empty paper drift and blink.
  *  - `dissolve` (0..1, drive it from ScrollTrigger): cells drop out in a random order as the hero scrolls away.
  *
+ * Pass bg="transparent" to draw only the glyphs (premultiplied alpha) so type behind the portrait shows through.
  * Fallbacks: prefers-reduced-motion -> static poster PNG. No WebGL, low-end device, Save-Data, slow first 90 frames
  * or context loss -> pre-rendered loop video. Pauses off screen and when the tab is hidden.
  */
@@ -25,6 +26,8 @@ function ensureBaseStyle() {
 }
 
 export type AsciiPortraitProps = {
+  /** Alpha mask (pfp-mask-512.png). With bg="transparent" the silhouette is filled with maskFill. */
+  mask?: string; maskFill?: string;
   /** Density map (white = full ink). Built by tools/make_density_map.py. */
   src?: string;
   fg?: string; bg?: string; accent?: string; mute?: string;
@@ -57,10 +60,10 @@ const VERT = `attribute vec2 p;varying vec2 v;void main(){v=p*.5+.5;v.y=1.-v.y;g
 const FRAG = `
 precision highp float;
 varying vec2 v;
-uniform sampler2D uImg, uAtlas;
+uniform sampler2D uImg, uAtlas, uMask; uniform float uHasMask;
 uniform vec2 uGrid; uniform float uCount, uTime, uReveal, uDissolve, uAspect, uRadius, uMouseAmt, uBarOff;
 uniform vec4 uMap, uBar; uniform vec2 uMouse;
-uniform vec3 uFg, uBg, uAcc, uMute;
+uniform vec3 uFg, uBg, uAcc, uMute; uniform float uClear;
 float h1(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float dens(vec2 b){ vec2 uv=uMap.xy+b*uMap.zw; if(any(lessThan(uv,vec2(0.)))||any(greaterThan(uv,vec2(1.))))return 0.; return texture2D(uImg,uv).r; }
 void main(){
@@ -99,7 +102,11 @@ void main(){
   if(uBar.z>0.&&front>=th&&hc2>=uDissolve&&iu.x>uBar.x+uBarOff&&iu.x<uBar.x+uBar.z+uBarOff&&iu.y>uBar.y&&iu.y<uBar.y+uBar.w){
     a=step(.03,loc.x)*step(loc.x,.97); col=uAcc; }
   col=mix(col,uAcc,ring*.9*step(.02,a));
-  gl_FragColor=vec4(mix(uBg,col,a),1.);
+  if(uClear>.5){
+    // Opaque silhouette from the cutout alpha so type behind the portrait is hidden by the head, like a photo cutout
+    float m=uHasMask>.5?smoothstep(.35,.65,texture2D(uMask,clamp(uMap.xy+((v-.5)/s+.5)*uMap.zw,0.,1.)).a)*smoothstep(th-.02,th+.04,front)*(1.-uDissolve):0.;
+    gl_FragColor=vec4(col*a+uBg*m*(1.-a),a+m*(1.-a));
+  } else gl_FragColor=vec4(mix(uBg,col,a),1.);
 }`;
 
 const rgb = (hex: string): [number, number, number] => {
@@ -131,7 +138,7 @@ const easeOutExpo = (x: number) => (x >= 1 ? 1 : 1 - Math.pow(2, -10 * x));
 
 export default function AsciiPortrait({
   src = "/media/pfp/pfp-density-1024.png",
-  fg = "#0D0D0F", bg = "#EFEDE8", accent = "#FF4F1A", mute = "#A8A49B",
+  mask, maskFill = "#0B0B0A", fg = "#0D0D0F", bg = "#EFEDE8", accent = "#FF4F1A", mute = "#A8A49B",
   cellWidth = 9,
   eyeBar = [0.3625, 0.4637, 0.1288, 0.0325],
   crop = [0.04, 0.07, 0.92, 0.93],
@@ -142,8 +149,8 @@ export default function AsciiPortrait({
   ramp = RAMP,
   fontFamily = `"Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace`,
   fontWeight = 600,
-  poster = "/media/ascii/ascii-pfp-poster-light-2160.png",
-  fallback = { mp4: "/media/ascii/ascii-pfp-loop-light-1080.mp4", webm: "/media/ascii/ascii-pfp-loop-light-1080.webm" },
+  poster = "/media/ascii/ascii-pfp-poster-bone.webp",
+  fallback = { mp4: "/media/ascii/ascii-pfp-loop-800.mp4", webm: "/media/ascii/ascii-pfp-loop-800.webm" },
   forceMode, className, style, onReady,
 }: AsciiPortraitProps) {
   const wrap = useRef<HTMLDivElement>(null);
@@ -151,7 +158,14 @@ export default function AsciiPortrait({
   const vid = useRef<HTMLVideoElement>(null);
   const live = useRef({ intro, dissolve });
   live.current.intro = intro; live.current.dissolve = dissolve;
-  const [mode, setMode] = useState<"live" | "video" | "poster">(forceMode ?? "live");
+  // decide before the first render: a low-end phone should never build the WebGL context it is about to drop,
+  // and the fallback's poster starts loading straight away
+  const [mode, setMode] = useState<"live" | "video" | "poster">(() => {
+    if (forceMode) return forceMode;
+    if (typeof window === "undefined") return "live";
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return "poster";
+    return lowEnd() ? "video" : "live";
+  });
 
   useEffect(() => {
     ensureBaseStyle();
@@ -164,7 +178,7 @@ export default function AsciiPortrait({
   useEffect(() => {
     if (mode !== "live") return;
     const el = wrap.current!, canvas = cvs.current!;
-    const gl = canvas.getContext("webgl", { antialias: false, alpha: false, powerPreference: "low-power", preserveDrawingBuffer: false }) as WebGLRenderingContext | null;
+    const gl = canvas.getContext("webgl", { antialias: false, alpha: bg === "transparent", premultipliedAlpha: true, powerPreference: "low-power", preserveDrawingBuffer: false }) as WebGLRenderingContext | null;
     if (!gl) { setMode("video"); return; }
     const sh = (type: number, s: string) => { const o = gl.createShader(type)!; gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o) || ""); return o; };
     let prog: WebGLProgram;
@@ -177,9 +191,12 @@ export default function AsciiPortrait({
     const tex = (unit: number) => { const t = gl.createTexture()!; gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t);
       [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T].forEach((p) => gl.texParameteri(gl.TEXTURE_2D, p, gl.CLAMP_TO_EDGE));
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); return t; };
-    const imgTex = tex(0), atlasTex = tex(1);
-    gl.uniform1i(U("uImg"), 0); gl.uniform1i(U("uAtlas"), 1);
-    gl.uniform3fv(U("uFg"), rgb(fg)); gl.uniform3fv(U("uBg"), rgb(bg)); gl.uniform3fv(U("uAcc"), rgb(accent)); gl.uniform3fv(U("uMute"), rgb(mute));
+    const imgTex = tex(0), atlasTex = tex(1), maskTex = tex(2);
+    gl.uniform1i(U("uImg"), 0); gl.uniform1i(U("uAtlas"), 1); gl.uniform1i(U("uMask"), 2); gl.uniform1f(U("uHasMask"), 0);
+    if (mask) { const mi = new Image(); mi.crossOrigin = "anonymous"; mi.src = mask; mi.onload = () => { if (disposed) return;
+      gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, maskTex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, mi);
+      gl.useProgram(prog); gl.uniform1f(U("uHasMask"), 1); }; }
+    gl.uniform3fv(U("uFg"), rgb(fg)); gl.uniform3fv(U("uBg"), rgb(bg === "transparent" ? maskFill : bg)); gl.uniform1f(U("uClear"), bg === "transparent" ? 1 : 0); gl.uniform3fv(U("uAcc"), rgb(accent)); gl.uniform3fv(U("uMute"), rgb(mute));
     gl.uniform4fv(U("uBar"), eyeBar ?? [0, 0, 0, 0]);
     const uGrid = U("uGrid"), uCount = U("uCount"), uTime = U("uTime"), uReveal = U("uReveal"), uDissolve = U("uDissolve"),
       uAspect = U("uAspect"), uRadius = U("uRadius"), uMouse = U("uMouse"), uMouseAmt = U("uMouseAmt"), uBarOff = U("uBarOff"), uMap = U("uMap");
@@ -256,7 +273,7 @@ export default function AsciiPortrait({
       gl.getExtension("WEBGL_lose_context")?.loseContext();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mode, src, fg, bg, accent, mute, cellWidth, lensRadius, ramp, fontFamily, fontWeight, fit, ...(crop as number[]), ...((eyeBar ?? [0, 0, 0, 0]) as number[])]);
+  }, [mode, src, mask, maskFill, fg, bg, accent, mute, cellWidth, lensRadius, ramp, fontFamily, fontWeight, fit, ...(crop as number[]), ...((eyeBar ?? [0, 0, 0, 0]) as number[])]);
 
   useEffect(() => {
     if (mode !== "video") return;
@@ -267,7 +284,7 @@ export default function AsciiPortrait({
   const fill: CSSProperties = { position: "absolute", inset: 0, width: "100%", height: "100%", display: "block" };
   return (
     <div ref={wrap} className={className} data-ascii-mode={mode} role="img" aria-label="Portrait of Alan drawn in ASCII characters"
-      style={{ overflow: "hidden", background: bg, ...style }}>
+      style={{ overflow: "hidden", background: bg === "transparent" ? "none" : bg, ...style }}>
       {mode === "poster" && <img src={poster} alt="" style={{ ...fill, objectFit: fit }} />}
       {mode === "live" && <canvas ref={cvs} style={fill} />}
       {mode === "video" && (

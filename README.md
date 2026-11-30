@@ -1,47 +1,42 @@
-# Alan
+# alan
 
-Portfolio of Alan (@alannnfx): AI creator and ghostwriter. I write, launch and explain AI products on X.
+Portfolio of alan (@alannnfx): ghostwriter and building in AI.
 
 Live: https://alann.site
 
 ## Design
 
-Paper, ink and one signal colour (orange). Editorial and calm, with three moments that share one visual language:
+Dark, type-led and monochrome, with one blue signal colour (#5B7CFF). Built from the final portfolio kit
+(`PORTFOLIO_PROMPT_FINAL.md`).
 
-- a live ASCII portrait in the hero (WebGL, decode intro, cursor lens, dissolves on scroll)
-- a work stream for the 12 launches: drafts flow in on 3D lanes into a glass node with the portrait. Click the
-  node and the launches burst out of it along the lanes, then flow. Scrolling speeds it up, hover pauses a lane,
-  a click on a launch expands it into the full project card
-- ASCII 3D objects and an ASCII "ALAN" wordmark in the footer
+- Preloader: a counter from 000 to 100, once per session
+- Hero: a giant `alan` marquee behind the live ASCII portrait (WebGL, bone glyphs, blue eye bar), corner grid text
+- Statement: three lines that light up word by word as you scroll
+- Works: a conveyor of the 12 launches through a pillar with alan's pfp tile. Cards are grey drafts left of the
+  pillar and turn into the real card as they cross it. Clicking the tile surges the conveyor
+- Ghostwriting, About (with kitlink), then a bone footer with the giant `alan` wordmark and an engraved crowd video
 
-A thread line runs down the page through every section label and into the work node, drawing itself as you scroll.
-With a mouse, the cursor tears the paper: in the hero it reveals the real photo under the ASCII portrait, in the
-footer a night sky. The tears grow while you hold still and heal behind you.
-
-Liquid glass (real SVG refraction in Chromium, blur fallback in Safari and Firefox) is the material for the nav,
-the hero chip, primary buttons, the work node and the tool chips. A glass capsule bends real 3D type in the
-Ghostwriter / AI creator opener. Light and dark themes both work, including the ASCII canvases.
+The nav pill that appears after the hero is the only liquid glass on the site.
 
 ## Stack
 
-- React 18 + Vite + TypeScript
-- GSAP (ScrollTrigger, SplitText) and Lenis on one clock for all motion
-- three.js, React Three Fiber and drei, lazy loaded for the glass lens section only
-- Tailwind CSS 3 with the design tokens in `src/styles/tokens.css`
-- Fonts: Geist, Geist Mono (variable) and Instrument Serif italic, self hosted in `public/fonts`
+- React 19, Vite, TypeScript
+- GSAP (ScrollTrigger, SplitText) and Lenis, nothing else at runtime
+- Fonts: Switzer (variable) and Departure Mono, self hosted in `public/media/fonts` with their licences
 
 ## Where things live
 
 | Path | What |
 |---|---|
-| `src/content.ts` | All copy and data: profile, works, earlier work, experience, services, tools, contact |
-| `src/styles/tokens.css` | Colours, type scale, radii, eases, glass, dark theme |
-| `src/lib/motion.ts` | Lenis setup, smooth anchor scroll, section reveals |
-| `src/components/` | Sections and the kit components (AsciiPortrait, AsciiFooter, LiquidGlass, GlassLens3D), Works (stream and detail), Thread |
-| `public/media/` | Portrait, ASCII posters and loops, work screenshots, logos |
+| `src/content.ts` | Every string, link, work and X metric on the site |
+| `src/motion.ts` | Smooth scroll, preloader, reveals, marquee, magnetic buttons, footer letters |
+| `src/styles/tokens.css` | Colours, type scale, grid, easing |
+| `src/styles/site.css` | All section styles |
+| `src/components/` | One file per section, plus `AsciiPortrait` and `LiquidGlass` |
+| `public/media/` | Fonts, pfp files, ASCII posters and loops, footer video, logos, thumbnails |
 
-To add testimonials, fill `experience[0].testimonials` in `src/content.ts` with real quotes only. The block stays
-hidden while the list is empty.
+Testimonials: add real client quotes to `ghostwriting.testimonials` in `src/content.ts`. The block stays hidden
+while the list is empty.
 
 ## Run it
 
@@ -52,5 +47,5 @@ npm run build    # type check + production build into dist/
 npm run preview  # serve the build
 ```
 
-Reduced motion is respected everywhere: no smooth scroll, no pins, no thread, posters instead of canvases, and the
-work stream becomes a plain grid.
+Reduced motion is respected everywhere: no smooth scroll, a still conveyor (a tile click steps one card), the
+ASCII poster and the footer poster instead of video.
