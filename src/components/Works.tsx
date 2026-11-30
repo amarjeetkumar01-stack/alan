@@ -1,11 +1,12 @@
 /**
  * Works: index list, then the work stream, then a detail card that expands out of whatever was clicked.
  *
- * Stream (from the "Dropship" reference): rough drafts flow in along three lanes on the left, pass through a
- * glass node with Alan's portrait, and come out on the right as finished launches. The lanes fan out from the
- * node and tilt back in 3D. Scrolling speeds the flow up (Lenis velocity), hovering or focusing a lane eases
- * it to a stop, and clicking a launch opens it. Phones: the node sits on top and three flat lanes run under it.
- * Reduced motion: no lanes, a plain grid of the same cards.
+ * Stream (from the "Dropship" reference): rough drafts flow in along three lanes on the left into a glass node
+ * with Alan's portrait. The right side starts empty; clicking the node bursts all launches out of it along three
+ * lanes (farthest first, expo.out), then they flow. Clicking the node again pulls them back in and replays it.
+ * The lanes fan out from the node and tilt back in 3D. Scrolling speeds the flow up (Lenis velocity), hovering
+ * or focusing a lane eases it to a stop, and clicking a launch opens it. Phones: the node sits on top and three
+ * flat lanes run under it. Reduced motion: no lanes, a plain grid of the same cards.
  *
  * Detail: the panel grows from the clicked card's rectangle to full size (0.8 s expo.inOut, the FLIP
  * technique), its content rises in, Esc or Close shrinks it back. Arrow keys and the side buttons move
@@ -101,9 +102,14 @@ const IN_SPEEDS = [40, 46, 43];
 
 function WorkStream({ onOpen, paused }: { onOpen: Opener; paused: boolean }) {
   const stage = useRef<HTMLDivElement>(null);
+  const node = useRef<HTMLDivElement>(null);
   const pausedRef = useRef(paused);
   pausedRef.current = paused;
+  const releasedRef = useRef(false);
+  const releaseFn = useRef<(() => void) | null>(null);
+  const [released, setReleased] = useState(false);
   const mobile = useMedia("(max-width: 767px)");
+  const coarse = useMedia("(pointer: coarse)");
   const [reduced] = useState(prefersReducedMotion);
   // 12 launches over three outgoing lanes, offset so neighbours differ
   const lanes = useMemo(() => [0, 1, 2].map((l) => works.map((w, i) => ({ w, i })).filter(({ i }) => i % 3 === l)), []);
@@ -111,15 +117,19 @@ function WorkStream({ onOpen, paused }: { onOpen: Opener; paused: boolean }) {
   useEffect(() => {
     const root = stage.current;
     if (!root || reduced) return;
-    type Lane = { tween: gsap.core.Tween; hold: boolean; scale: number };
+    type Lane = { tween: gsap.core.Tween; hold: boolean; scale: number; out: boolean };
     const list: Lane[] = [];
+    const outCards = root.querySelectorAll<HTMLElement>(".stream-out .w-card");
+    // launches wait inside the node until it is clicked
+    gsap.set(outCards, releasedRef.current ? { autoAlpha: 1, x: 0, scale: 1 } : { autoAlpha: 0 });
     root.querySelectorAll<HTMLElement>("[data-lane]").forEach((lane) => {
       const track = lane.querySelector<HTMLElement>("[data-track]")!;
       const dur = Number(lane.dataset.speed) || 50;
+      const out = !!lane.closest(".stream-out");
       // every lane flows left to right: drafts toward the node, launches away from it
       const tween = gsap.fromTo(track, { xPercent: -50 }, { xPercent: 0, duration: dur, ease: "none", repeat: -1 });
       tween.progress(Math.random());
-      const item: Lane = { tween, hold: false, scale: 1 };
+      const item: Lane = { tween, hold: false, scale: out && !releasedRef.current ? 0 : 1, out };
       const hold = () => { item.hold = true; };
       const release = () => { item.hold = false; };
       lane.addEventListener("pointerenter", hold); lane.addEventListener("pointerleave", release);
@@ -138,12 +148,58 @@ function WorkStream({ onOpen, paused }: { onOpen: Opener; paused: boolean }) {
       target += (1 - target) * 0.06;
       boost += (target - boost) * 0.12;
       for (const l of list) {
-        const goal = pausedRef.current || l.hold ? 0 : boost;
+        const goal = pausedRef.current || l.hold || (l.out && !releasedRef.current) ? 0 : boost;
         l.scale += (goal - l.scale) * 0.1;
         l.tween.timeScale(Math.abs(l.scale) < 0.004 ? 0 : l.scale);
       }
     };
     gsap.ticker.add(tick);
+
+    // where each launch card sits along its lane right now (lane space: x 0 is the node)
+    const slots = () => [...root.querySelectorAll<HTMLElement>(".stream-out [data-lane]")].flatMap((lane, li) => {
+      const track = lane.querySelector<HTMLElement>("[data-track]")!;
+      const tx = (Number(gsap.getProperty(track, "xPercent")) / 100) * track.offsetWidth;
+      const w = lane.offsetWidth;
+      return [...lane.querySelectorAll<HTMLElement>(".w-card")].map((card) => {
+        const local = tx + card.offsetLeft;
+        return { card, li, local, onLane: local + card.offsetWidth > 0 && local < w, reach: Math.min(1, Math.max(0, local / w)) };
+      });
+    });
+    let busy = false;
+    const burst = () => {
+      const tl = gsap.timeline();
+      for (const s of slots()) {
+        if (!s.onLane) { gsap.set(s.card, { autoAlpha: 1, x: 0, scale: 1 }); continue; }
+        // farthest slots leave first, so the launches pour out like a stream
+        tl.fromTo(s.card, { x: -s.local + 24, scale: 0.5, autoAlpha: 0 },
+          { x: 0, scale: 1, autoAlpha: 1, duration: 1.25, ease: "expo.out" }, 0.08 + s.li * 0.05 + (1 - s.reach) * 0.3);
+      }
+      return tl;
+    };
+    const collapse = () => {
+      const tl = gsap.timeline();
+      for (const s of slots()) {
+        if (!s.onLane) { gsap.set(s.card, { autoAlpha: 0 }); continue; }
+        tl.to(s.card, { x: -s.local + 24, scale: 0.5, autoAlpha: 0, duration: 0.5, ease: "power2.in" }, s.reach * 0.12);
+      }
+      return tl;
+    };
+    releaseFn.current = () => {
+      if (busy) return;
+      busy = true;
+      target = 5; // the drafts rush in
+      gsap.timeline()
+        .to(node.current, { scale: 0.9, duration: 0.12, ease: "power2.out" })
+        .to(node.current, { scale: 1.08, duration: 0.22, ease: "power2.out" })
+        .to(node.current, { scale: 1, duration: 0.7, ease: "elastic.out(1, 0.45)" });
+      gsap.to(root.querySelector(".node-hint"), { autoAlpha: 0, x: 16, duration: 0.4, ease: "power2.out" });
+      const go = () => {
+        releasedRef.current = false;
+        burst().add(() => { releasedRef.current = true; }, 0.55).add(() => { busy = false; setReleased(true); });
+      };
+      if (releasedRef.current) { releasedRef.current = false; collapse().add(go); } else go();
+    };
+
     const io = new IntersectionObserver(([e]) => {
       visible = e.isIntersecting && e.intersectionRatio > 0;
       list.forEach((l) => (visible ? l.tween.resume() : l.tween.pause()));
@@ -180,18 +236,19 @@ function WorkStream({ onOpen, paused }: { onOpen: Opener; paused: boolean }) {
         {lanes.map((items, l) => (
           <div key={l} className={`lane lane-${l}`} data-lane data-speed={OUT_SPEEDS[l]}>
             <div className="lane-track" data-track>
-              {[0, 1].map((k) => items.map(({ w, i }) => <LaunchCard key={`${k}-${w.slug}`} w={w} index={i} hidden={k === 1} onOpen={onOpen} />))}
+              {[0, 1].map((k) => items.map(({ w, i }) => <LaunchCard key={`${k}-${w.slug}`} w={w} index={i} hidden={k === 1 || !released} onOpen={onOpen} />))}
             </div>
           </div>
         ))}
       </div>
-      <div className="stream-node">
+      <div ref={node} className="stream-node">
         <span className="node-ring" aria-hidden="true" />
-        <LiquidGlass className="node-glass" radius={32} bezel={20} refraction={44} interactive={false} tint="var(--glass-tint-strong)">
-          <img src="/media/pfp/pfp-x-400.jpg" alt="Alan" width={84} height={84} />
+        <LiquidGlass as="button" type="button" className="node-glass" radius={32} bezel={20} refraction={44} tint="var(--glass-tint-strong)"
+          onClick={() => releaseFn.current?.()} aria-label={released ? "Replay: pull the launches back in and release them again" : `Release my ${works.length} launches`}>
+          <img src="/media/pfp/pfp-x-400.jpg" alt="" width={84} height={84} />
         </LiquidGlass>
-        <span className="label node-label">Drafts in · launches out</span>
       </div>
+      <p className="label node-hint" aria-hidden="true"><span>←</span> {coarse ? "Tap" : "Click"} me · {works.length} launches inside</p>
       <svg className="stream-beam" viewBox="0 0 200 300" preserveAspectRatio="none" aria-hidden="true">
         <path d="M97 0 H103 V170 C103 240 150 280 200 300 H0 C50 280 97 240 97 170 Z" />
       </svg>
@@ -233,7 +290,7 @@ function WorkDetail({ index, from, onIndex, onClosed }: { index: number; from: H
       gsap.timeline()
         .fromTo(backdrop.current, { opacity: 0 }, { opacity: 1, duration: 0.5, ease: "power2.out" }, 0)
         .fromTo(p, { ...start, transformOrigin: "0 0" }, { x: 0, y: 0, scaleX: 1, scaleY: 1, autoAlpha: 1, duration: 0.8, ease: "expo.inOut" }, 0)
-        .fromTo(items, { y: 28, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.7, ease: EASE.reveal, stagger: 0.05 }, 0.5);
+        .fromTo(items, { y: 28, autoAlpha: 0, filter: "blur(10px)" }, { y: 0, autoAlpha: 1, filter: "blur(0px)", duration: 0.7, ease: EASE.reveal, stagger: 0.05, clearProps: "filter" }, 0.5);
     }
     wrap.current?.querySelector<HTMLElement>(".wd-close")?.focus({ preventScroll: true });
     return () => {
@@ -248,7 +305,9 @@ function WorkDetail({ index, from, onIndex, onClosed }: { index: number; from: H
   useEffect(() => {
     if (first.current) { first.current = false; return; }
     if (reduced || !panel.current) return;
-    gsap.fromTo(panel.current.querySelectorAll("[data-rise]"), { y: 20, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.55, ease: EASE.reveal, stagger: 0.04, overwrite: true });
+    // blur-in, like the tab swaps in the Halden reference
+    gsap.fromTo(panel.current.querySelectorAll("[data-rise]"), { y: 16, autoAlpha: 0, filter: "blur(12px)" },
+      { y: 0, autoAlpha: 1, filter: "blur(0px)", duration: 0.6, ease: EASE.reveal, stagger: 0.04, overwrite: true, clearProps: "filter" });
   }, [index, reduced]);
 
   const close = useCallback(() => {

@@ -1,6 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState, type MutableRefObject } from "react";
 import AsciiPortrait, { type AsciiPortraitProps } from "./AsciiPortrait";
 import LiquidGlass from "./LiquidGlass";
+import TornReveal from "./TornReveal";
+import { photoLayer } from "../lib/tearLayers";
 import { contact, profile, works } from "../content";
 import { EASE, ScrollTrigger, SplitText, gsap } from "../lib/motion";
 import { useMedia } from "../lib/useMedia";
@@ -51,6 +53,8 @@ export default function Hero({ introStarted, reduced, theme, colors }: Props) {
   const [portraitIntro, setPortraitIntro] = useState(reduced);
   const [introDone, setIntroDone] = useState(reduced);
   const mobile = useMedia("(max-width: 767px)");
+  // with a mouse the cursor tears the paper instead of the lens; touch keeps the wandering lens
+  const finePointer = useMedia("(pointer: fine)", true);
   const latest = works[0];
   const dark = theme === "dark" ? "dark" : "light";
 
@@ -137,11 +141,13 @@ export default function Hero({ introStarted, reduced, theme, colors }: Props) {
           driver={dissolveDriver}
           className="hero-ascii"
           cellWidth={mobile ? 5 : 8}
+          lensRadius={finePointer ? 0 : 0.16}
           intro={portraitIntro}
           fg={colors.ink} bg={colors.paper} accent={colors.accent} mute={colors.dust}
           poster={`/media/ascii/ascii-pfp-poster-${dark}-2160.png`}
           fallback={{ mp4: `/media/ascii/ascii-pfp-loop-${dark}-1080.mp4`, webm: `/media/ascii/ascii-pfp-loop-${dark}-1080.webm` }}
         />
+        <TornReveal className="tear-layer" draw={photoLayer} />
         <div ref={chipMove} className="hero-chip-move">
           <div ref={chipIn}>
             <LiquidGlass className="hero-chip" radius={22} bezel={20} refraction={56} blur={2.5} interactive={false} tint="var(--glass-tint-strong)">

@@ -1,5 +1,7 @@
 import AsciiFooter from "./AsciiFooter";
 import LiquidGlass from "./LiquidGlass";
+import TornReveal from "./TornReveal";
+import { nightLayer } from "../lib/tearLayers";
 import { contact, profile } from "../content";
 import { scrollToTarget } from "../lib/motion";
 import type { Theme, ThemeColors } from "../lib/theme";
@@ -26,12 +28,15 @@ export default function Footer({ theme, colors }: { theme: Theme; colors: ThemeC
         </div>
       </div>
 
+      <div className="foot-stage">
       <AsciiFooter
         className="foot-ascii"
         fg={colors.ink} bg={colors.paper} accent={colors.accent} mute={colors.mute}
         poster={`/media/ascii/ascii-footer-poster-${t}-1920.png`}
         fallback={{ mp4: `/media/ascii/ascii-footer-loop-${t}-1920.mp4`, webm: `/media/ascii/ascii-footer-loop-${t}-1920.webm` }}
       />
+        <TornReveal className="tear-layer" draw={nightLayer} />
+      </div>
 
       <div className="foot-bottom">
         <span className="label">© {new Date().getFullYear()} Alan</span>

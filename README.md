@@ -9,11 +9,14 @@ Live: https://alann.site
 Paper, ink and one signal colour (orange). Editorial and calm, with three moments that share one visual language:
 
 - a live ASCII portrait in the hero (WebGL, decode intro, cursor lens, dissolves on scroll)
-- a work stream for the 12 launches: drafts flow in on 3D lanes, pass through a glass node with the portrait,
-  and come out as launch cards. Scrolling speeds it up, hover pauses a lane, a click expands the launch
+- a work stream for the 12 launches: drafts flow in on 3D lanes into a glass node with the portrait. Click the
+  node and the launches burst out of it along the lanes, then flow. Scrolling speeds it up, hover pauses a lane,
+  a click on a launch expands it into the full project card
 - ASCII 3D objects and an ASCII "ALAN" wordmark in the footer
 
 A thread line runs down the page through every section label and into the work node, drawing itself as you scroll.
+With a mouse, the cursor tears the paper: in the hero it reveals the real photo under the ASCII portrait, in the
+footer a night sky. The tears grow while you hold still and heal behind you.
 
 Liquid glass (real SVG refraction in Chromium, blur fallback in Safari and Firefox) is the material for the nav,
 the hero chip, primary buttons, the work node and the tool chips. A glass capsule bends real 3D type in the

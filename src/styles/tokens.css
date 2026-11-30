@@ -16,6 +16,7 @@
   /* ASCII glyph greys (read at runtime by the canvases) */
   --ascii-dust: #A8A49B;
   --ascii-mute: #B4B0A7;
+  --tear-rim: #FBFAF6;     /* the torn paper edge of the cursor reveal */
 
   /* glass */
   --glass-tint: rgb(255 255 255 / 0.18);
@@ -65,7 +66,7 @@
   --ink: #EFEDE8; --ink-2: #C9C6BF; --mute: #8C8A84;
   --line: rgb(239 237 232 / 0.10); --line-strong: rgb(239 237 232 / 0.2);
   --accent-ink: #FF7A4D;
-  --ascii-dust: #4F4D48; --ascii-mute: #3B3A37;
+  --ascii-dust: #4F4D48; --ascii-mute: #3B3A37; --tear-rim: #2B2B30;
   --glass-tint: rgb(255 255 255 / 0.06); --glass-tint-strong: rgb(255 255 255 / 0.12); --glass-edge: rgb(255 255 255 / 0.28);
   --glass-shadow: 0 1px 0 rgb(255 255 255 / 0.18) inset, 0 18px 40px -18px rgb(0 0 0 / 0.8);
   color-scheme: dark;
