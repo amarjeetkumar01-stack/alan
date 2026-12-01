@@ -30,7 +30,7 @@
  */
 import { useEffect, useRef } from "react";
 import { works, worksCopy, profile } from "../content";
-import { lineReveal, reduced } from "../motion";
+import { lineReveal, reduced, powerOn } from "../motion";
 import HalftonePortrait, { type Place } from "./HalftonePortrait";
 
 // the tile shows the same dot portrait as the hero, framed head and shoulders, on its own small dot grid
@@ -64,6 +64,7 @@ export default function WorksCarousel() {
   const stage = useRef<HTMLDivElement>(null), logo = useRef<HTMLButtonElement>(null), h2 = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => lineReveal(h2.current!), []);
+  useEffect(() => powerOn(stage.current!), []);
 
   useEffect(() => {
     const st = stage.current!, btn = logo.current!, rm = reduced();

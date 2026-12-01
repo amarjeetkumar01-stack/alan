@@ -12,6 +12,13 @@
  *  7 parallax         inner img yPercent -6 to 6, scrub
  *  8 magnetic         two CTAs only: 30% pull, quickTo .5 s power3.out, release elastic.out(1,.45) .9 s
  *  9 charRise         footer wordmark letters yPercent 100 to 0, 1.1 s expo.out, stagger .045, once
+ * 10 rise             a group that would otherwise pop in (ruled rows, short copy, footer columns): y 18 px to 0 + opacity,
+ *                     0.8 s expo.out, gaps shrink down the group (stagger amount <= .32 s, eased power2.out), once
+ * 11 heroExit         scrubbed with the scroll as the hero leaves: copy drifts down 8 vh and fades, the portrait's dots
+ *                     sink back into the grid from the top (shader uniform, written to a ref, no React state)
+ * 12 powerOn          works stage, once: line draws down into the tile (cause), tile lands, base rises, then the cards
+ *                     appear outward from the pillar (effect) and the hint fades in. 1.3 s end to end
+ * Everything is transform / opacity (plus one shader uniform). Reduced motion: none of 10-12 run; content is simply there.
  * The works conveyor runs its own loop inside WorksCarousel.tsx.
  * Split text keeps its words readable to screen readers (aria: "none"): an aria-label on a plain <p> is not allowed.
  */
@@ -102,4 +109,56 @@ export function charRise(el: HTMLElement) {
   const st = SplitText.create(el, { type: "chars", charsClass: "ch", mask: "chars" });
   const tw = gsap.from(st.chars, { yPercent: 100, duration: 1.1, ease: EXPO, stagger: 0.045, scrollTrigger: { trigger: el, start: "top 92%", once: true } });
   return () => { tw.scrollTrigger?.kill(); tw.kill(); st.revert(); };
+}
+
+/** 10. A group enters once, as one wave: the first item moves first, the gaps after it shrink. */
+export function rise(items: Iterable<Element>, { trigger, start = "top 86%", y = 18 }: { trigger?: Element; start?: string; y?: number } = {}) {
+  const els = [...items];
+  if (reduced() || !els.length) return () => {};
+  const tw = gsap.from(els, {
+    y, opacity: 0, duration: 0.8, ease: EXPO, clearProps: "transform,opacity",
+    stagger: { amount: Math.min(0.32, 0.08 * (els.length - 1)), ease: "power2.out" },
+    scrollTrigger: { trigger: trigger ?? els[0], start, once: true },
+  });
+  return () => { tw.scrollTrigger?.kill(); tw.kill(); };
+}
+
+/** 11. Hero hand-off, scrubbed: copy drifts and fades, and `exit` (0..1) tells the portrait to dissolve into the grid. */
+export function heroExit(hero: HTMLElement, copy: HTMLElement[], exit: { current: number }) {
+  if (reduced()) return () => {};
+  const tw = gsap.to(copy, {
+    y: () => innerHeight * 0.08, opacity: 0, ease: "none",
+    scrollTrigger: { trigger: hero, start: "top top", end: "bottom 35%", scrub: true, invalidateOnRefresh: true },
+  });
+  // the portrait finishes dissolving by the time 70 % of the hero has scrolled away
+  const st = ScrollTrigger.create({ trigger: hero, start: "top top", end: "bottom top",
+    onUpdate: (self) => { exit.current = Math.min(1, self.progress / 0.7); } });
+  return () => { tw.scrollTrigger?.kill(); tw.kill(); st.kill(); exit.current = 0; gsap.set(copy, { clearProps: "transform,opacity" }); };
+}
+
+/** 12. Works stage switches on once: the line feeds the tile, then the conveyor's cards appear outward from it. */
+export function powerOn(stage: HTMLElement) {
+  if (reduced()) return () => {};
+  const q = <T extends Element>(sel: string) => stage.querySelector<T>(sel);
+  const line = q(".wc-line"), base = q(".wc-base"), tile = q(".wc-logobtn"), glow = q(".wc-glow"), hint = stage.parentElement?.querySelector(".wc-hint") ?? null;
+  const cards = () => [...stage.querySelectorAll(".wc-card")].sort((a, b) =>   // nearest the pillar first
+    Math.abs(a.getBoundingClientRect().left + a.getBoundingClientRect().width / 2 - (stage.getBoundingClientRect().left + stage.clientWidth / 2)) -
+    Math.abs(b.getBoundingClientRect().left + b.getBoundingClientRect().width / 2 - (stage.getBoundingClientRect().left + stage.clientWidth / 2)));
+  gsap.set(line, { scaleY: 0, transformOrigin: "50% 0%" });
+  gsap.set(base, { scaleY: 0, transformOrigin: "50% 100%" });
+  gsap.set(tile, { scale: 0.9, opacity: 0, transition: "none" }); // the tile's CSS transition would fight the tween
+  gsap.set([glow, hint], { opacity: 0 });
+  stage.classList.add("is-off");
+  const tl = gsap.timeline({ paused: true, defaults: { ease: EXPO } })
+    .to(line, { scaleY: 1, duration: 0.7 }, 0)
+    .to(tile, { scale: 1, opacity: 1, duration: 0.7, clearProps: "transform,opacity,transition" }, 0.3)
+    .to(base, { scaleY: 1, duration: 0.8 }, 0.38)
+    .to(glow, { opacity: 1, duration: 1.2 }, 0.38)
+    .add(() => {
+      stage.classList.remove("is-off");
+      gsap.fromTo(cards(), { opacity: 0 }, { opacity: 1, duration: 0.6, ease: EXPO, stagger: { amount: 0.4, ease: "power1.out" }, clearProps: "opacity" });
+    }, 0.5)
+    .to(hint, { opacity: 1, duration: 0.6 }, 0.9);
+  const st = ScrollTrigger.create({ trigger: stage, start: "top 78%", once: true, onEnter: () => tl.play() });
+  return () => { st.kill(); tl.kill(); stage.classList.remove("is-off"); gsap.set([line, base, tile, glow, hint], { clearProps: "transform,opacity,transition" }); };
 }

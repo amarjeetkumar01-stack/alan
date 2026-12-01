@@ -19,6 +19,10 @@ a visitor picks one, then remembers it. Built from the final portfolio kit (`POR
   pillar and turn into the real card as they cross it. Clicking the tile surges the conveyor
 - Ghostwriting, About (the same dot portrait instead of a photo, plus kitlink), then a bone footer with the giant `alan` wordmark and an engraved crowd video
 
+Scroll motion, each once per visit: the hero copy drifts away while the dot portrait sinks back into the grid
+(scrubbed with the scroll), the works stage switches on (line, tile, stand, then the cards outward from the
+centre), and lists, short copy and footer columns rise in as one wave. All of it lives in `src/motion.ts`.
+
 The nav pill that appears after the hero is the only liquid glass on the site.
 
 ## Stack

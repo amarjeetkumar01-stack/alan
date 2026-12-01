@@ -8,7 +8,7 @@ import { useEffect, useRef } from "react";
 import HalftonePortrait, { type Place } from "./HalftonePortrait";
 import ThemeToggle from "./ThemeToggle";
 import { profile, nav, contact, works, worksCopy } from "../content";
-import { marquee, lineReveal } from "../motion";
+import { marquee, lineReveal, heroExit } from "../motion";
 
 // figure: rises from the strip, a touch right of centre so the hair clears the end of the headline
 const place: Place = (w, h) => {
@@ -19,15 +19,17 @@ const place: Place = (w, h) => {
 const cell = (w: number) => (w < 768 ? 7 : w > 1800 ? 11 : 9);
 
 export default function Hero({ ready }: { ready: boolean }) {
-  const h1 = useRef<HTMLHeadingElement>(null), track = useRef<HTMLDivElement>(null);
+  const h1 = useRef<HTMLHeadingElement>(null), track = useRef<HTMLDivElement>(null), root = useRef<HTMLElement>(null);
+  const exit = useRef(0); // 0..1 as the hero scrolls away; the portrait reads it every frame
   useEffect(() => (ready ? lineReveal(h1.current!, { scroll: false, delay: 0.15 }) : undefined), [ready]);
   useEffect(() => marquee(track.current!, 1.6), []);
+  useEffect(() => heroExit(root.current!, [...root.current!.querySelectorAll<HTMLElement>(".hero__copy, .hero__side")], exit), []);
   const words = profile.intro.split(" ");
   const ext = { target: "_blank", rel: "noopener noreferrer" };
 
   return (
-    <section className="hero" id="home">
-      <HalftonePortrait className="hero__field" place={place} cell={cell} eyeBar={profile.pfp.eyeBar} intro={ready} />
+    <section ref={root} className="hero" id="home">
+      <HalftonePortrait className="hero__field" place={place} cell={cell} eyeBar={profile.pfp.eyeBar} intro={ready} exit={exit} />
       <div className="hero__frame" aria-hidden="true" />
 
       <header className="hero__bar">

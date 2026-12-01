@@ -25,6 +25,8 @@ type Props = {
   fade?: [number, number];
   /** hide from assistive tech when a parent already names it (the works tile button) */
   decorative?: boolean;
+  /** 0..1, read every frame: dots sink back into the grid from the top (hero, scrubbed by scroll) */
+  exit?: { current: number };
   className?: string;
   style?: CSSProperties;
 };
@@ -39,6 +41,7 @@ uniform vec2 uGrid, uMouse;
 uniform vec4 uRect, uBar;
 uniform float uTime, uReveal, uAA, uMouseAmt, uAspect, uInvert;
 uniform vec2 uFade;
+uniform float uExit;
 uniform vec3 uFg, uDot, uAcc;
 float h1(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 vec2 tone(vec2 iu){ if(any(lessThan(iu,vec2(0.)))||any(greaterThan(iu,vec2(1.))))return vec2(0.); return texture2D(uTone,iu).rg; }
@@ -57,6 +60,8 @@ void main(){
   r*=1.+.3*lens;
   vec3 col=uFg;
   if(uBar.z>0.&&m>.5&&iu.x>uBar.x&&iu.x<uBar.x+uBar.z&&iu.y>uBar.y&&iu.y<uBar.y+uBar.w){r=.45*fade;col=uAcc;}
+  float te=c.y*.6+hc*.15;
+  r*=1.-smoothstep(te,te+.25,uExit*1.02);
   float th=(1.-c.y)*.82+hc*.18;
   r*=smoothstep(th,th+.1,uReveal*1.12);
   float spark=step(.985,h1(cell+3.17));
@@ -80,15 +85,15 @@ function lowEnd() {
   return !!n.connection?.saveData || (n.deviceMemory ?? 8) <= 2 || (n.hardwareConcurrency ?? 8) <= 2;
 }
 
-export default function HalftonePortrait({ src = "/media/pfp/pfp-halftone-512.png", place, cell = 9, eyeBar = null, intro = true, fade = [0.04, 0.34], decorative = false, className, style }: Props) {
+export default function HalftonePortrait({ src = "/media/pfp/pfp-halftone-512.png", place, cell = 9, eyeBar = null, intro = true, fade = [0.04, 0.34], decorative = false, exit, className, style }: Props) {
   const wrap = useRef<HTMLDivElement>(null), cvs = useRef<HTMLCanvasElement>(null);
   const theme = useTheme();
   const [mode, setMode] = useState<"live" | "poster">(() => {
     if (typeof window === "undefined" || lowEnd()) return "poster";
     try { return document.createElement("canvas").getContext("webgl") ? "live" : "poster"; } catch { return "poster"; }
   });
-  const live = useRef({ intro, theme, place, redraw: () => {} });
-  live.current.intro = intro; live.current.theme = theme; live.current.place = place;
+  const live = useRef({ intro, theme, place, exit, redraw: () => {} });
+  live.current.intro = intro; live.current.theme = theme; live.current.place = place; live.current.exit = exit;
 
   useEffect(() => { live.current.redraw(); }, [theme, intro]);
 
@@ -111,7 +116,7 @@ export default function HalftonePortrait({ src = "/media/pfp/pfp-halftone-512.pn
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     gl.uniform1i(U("uTone"), 0); gl.uniform4fv(U("uBar"), eyeBar ?? [0, 0, 0, 0]); gl.uniform2f(U("uFade"), fade[0], fade[1]);
     const uGrid = U("uGrid"), uRect = U("uRect"), uTime = U("uTime"), uReveal = U("uReveal"), uAA = U("uAA"), uMouse = U("uMouse"),
-      uMouseAmt = U("uMouseAmt"), uAspect = U("uAspect"), uInvert = U("uInvert"), uFg = U("uFg"), uDot = U("uDot"), uAcc = U("uAcc");
+      uMouseAmt = U("uMouseAmt"), uAspect = U("uAspect"), uInvert = U("uInvert"), uFg = U("uFg"), uDot = U("uDot"), uAcc = U("uAcc"), uExit = U("uExit");
 
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const fine = matchMedia("(hover: hover) and (pointer: fine)").matches;
@@ -141,7 +146,7 @@ export default function HalftonePortrait({ src = "/media/pfp/pfp-halftone-512.pn
       const pal = palette[live.current.theme];
       gl.uniform3fv(uFg, rgb(pal.fg)); gl.uniform3fv(uDot, rgb(pal.dot)); gl.uniform3fv(uAcc, rgb(pal.signal));
       gl.uniform1f(uInvert, live.current.theme === "light" ? 1 : 0);
-      gl.uniform1f(uTime, still ? 0 : now / 1000); gl.uniform1f(uReveal, reveal);
+      gl.uniform1f(uTime, still ? 0 : now / 1000); gl.uniform1f(uReveal, reveal); gl.uniform1f(uExit, live.current.exit?.current ?? 0);
       gl.uniform2f(uMouse, m.x, m.y); gl.uniform1f(uMouseAmt, still ? 0 : m.amt);
       gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);

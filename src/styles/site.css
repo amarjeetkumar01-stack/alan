@@ -186,6 +186,7 @@ a{color:inherit;text-decoration:none}
 .wc-stage{position:relative;height:clamp(340px,32vw,500px);overflow:hidden;margin-top:0;
   -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 7%,#000 93%,transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 7%,#000 93%,transparent 100%)}
 .wc-glow{position:absolute;inset:0;background:radial-gradient(38% 55% at 50% 50%,rgb(var(--signal-rgb)/.13),transparent 70%);pointer-events:none}
+.wc-stage.is-off .wc-card{opacity:0}
 .wc-center{position:absolute;inset:0;z-index:2;display:grid;place-items:center;pointer-events:none}
 .wc-center>*{grid-area:1/1}
 .wc-pillar{position:relative;width:120px;height:100%;pointer-events:none}

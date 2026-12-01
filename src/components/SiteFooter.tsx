@@ -6,14 +6,16 @@
  */
 import { useEffect, useRef, useState } from "react";
 import { contact, nav, profile, about } from "../content";
-import { magnetic, charRise, reduced, lineReveal } from "../motion";
+import { magnetic, charRise, reduced, lineReveal, rise } from "../motion";
 
 export default function SiteFooter() {
   const vid = useRef<HTMLVideoElement>(null), word = useRef<HTMLParagraphElement>(null), h2 = useRef<HTMLHeadingElement>(null);
   const [rm, setRm] = useState(false);
   useEffect(() => setRm(reduced()), []);
   useEffect(() => {
-    const c = [charRise(word.current!), lineReveal(h2.current!), ...[...document.querySelectorAll<HTMLElement>(".foot [data-magnetic]")].map((b) => magnetic(b))];
+    const cols = document.querySelector(".foot__cols")!;
+    const c = [charRise(word.current!), lineReveal(h2.current!), rise(cols.children, { trigger: cols }),
+      ...[...document.querySelectorAll<HTMLElement>(".foot [data-magnetic]")].map((b) => magnetic(b))];
     return () => c.forEach((f) => f());
   }, []);
   useEffect(() => {

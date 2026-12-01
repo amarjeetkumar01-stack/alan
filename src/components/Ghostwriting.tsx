@@ -1,17 +1,23 @@
 /** Ghostwriting: big two-line title, two lead lines, an aside, then two ruled lists. No cards, no chips, no icons. */
 import { useEffect, useRef } from "react";
 import { ghostwriting as g } from "../content";
-import { lineReveal } from "../motion";
+import { lineReveal, rise } from "../motion";
 
 export default function Ghostwriting() {
   const root = useRef<HTMLElement>(null);
-  useEffect(() => { const c = [...root.current!.querySelectorAll<HTMLElement>("[data-reveal]")].map((e) => lineReveal(e)); return () => c.forEach((f) => f()); }, []);
+  useEffect(() => {
+    const r = root.current!;
+    const c = [...r.querySelectorAll<HTMLElement>("[data-reveal]")].map((e) => lineReveal(e));
+    // each ruled list enters as one wave; the second list waits for its own scroll position
+    r.querySelectorAll<HTMLElement>(".gw__writes ul, .gw__how ol").forEach((list) => c.push(rise(list.children, { trigger: list })));
+    return () => c.forEach((f) => f());
+  }, []);
   return (
     <section ref={root} className="gw" id="ghostwriting">
       <div className="shead shead--wide grid"><span className="meta">{g.label}</span><h2 data-reveal>{g.title[0]}<br />{g.title[1]}</h2></div>
       <div className="gw__intro grid">
         {g.body.map((b) => <p key={b} data-reveal>{b}</p>)}
-        <p className="gw__aside">{g.privacy}<br />{g.feedback}</p>
+        <p className="gw__aside" data-reveal>{g.privacy}<br />{g.feedback}</p>
       </div>
       <div className="gw__cols grid">
         <div className="gw__writes"><span className="meta">{g.writesLabel}</span><ul>{g.writes.map((w) => <li key={w}>{w}</li>)}</ul></div>
