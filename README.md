@@ -17,7 +17,7 @@ a visitor picks one, then remembers it. Built from the final portfolio kit (`POR
 - Statement: three lines that light up word by word as you scroll
 - Works: a conveyor of the 12 launches through a pillar with alan's pfp tile. Cards are grey drafts left of the
   pillar and turn into the real card as they cross it. Clicking the tile surges the conveyor
-- Ghostwriting, About (alan as live ASCII glyphs instead of a photo, plus kitlink), then a bone footer with the giant `alan` wordmark and an engraved crowd video
+- Ghostwriting, About (the same dot portrait instead of a photo, plus kitlink), then a bone footer with the giant `alan` wordmark and an engraved crowd video
 
 The nav pill that appears after the hero is the only liquid glass on the site.
 
@@ -36,7 +36,7 @@ The nav pill that appears after the hero is the only liquid glass on the site.
 | `src/styles/tokens.css` | Colours, type scale, grid, easing |
 | `src/styles/site.css` | All section styles |
 | `src/theme.ts` | Light / dark switch and the colours the WebGL portraits use |
-| `src/components/` | One file per section, plus `HalftonePortrait`, `AsciiPortrait`, `ThemeToggle` and `LiquidGlass` |
+| `src/components/` | One file per section, plus `HalftonePortrait` (hero, works tile, About), `ThemeToggle` and `LiquidGlass` |
 | `tools/` | Python scripts that rebuild the halftone texture and the static fallbacks from the cutout pfp |
 | `public/media/` | Fonts, pfp files, ASCII posters and loops, footer video, logos, thumbnails |
 
@@ -53,5 +53,5 @@ npm run preview  # serve the build
 ```
 
 Reduced motion is respected everywhere: no smooth scroll, a still conveyor (a tile click steps one card), a still
-halftone frame, a still logo strip, the ASCII poster and the footer poster instead of video. Phones with little
+halftone frame, a still logo strip and the footer poster instead of video. Phones with little
 memory or few cores get pre-rendered images of both portraits instead of WebGL.

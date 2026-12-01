@@ -1,15 +1,18 @@
-/** About + Kitlink: Alan's portrait as live ASCII on the page (no photo, no box), title, three short lines, Kitlink block.
- *  The glyphs decode top to bottom the first time the portrait is 40 % in view. */
+/** About + Kitlink: the same dot portrait as the hero and the works tile (no photo), title, three short lines, Kitlink block.
+ *  The dots grow in from the bottom the first time the portrait is 40 % in view. */
 import { useEffect, useRef, useState } from "react";
-import AsciiPortrait from "./AsciiPortrait";
+import HalftonePortrait, { type Place } from "./HalftonePortrait";
 import { about, profile } from "../content";
 import { lineReveal } from "../motion";
-import { palette, useTheme } from "../theme";
+
+// head and shoulders, filling the width, standing on the bottom edge
+const place: Place = (w, h) => { const size = Math.min(w * 1.08, h); return { x: (w - size) / 2, y: h - size * 0.97, size }; };
+const cell = (w: number) => (w < 420 ? 6 : 7);
+const fade: [number, number] = [0.02, 0.2];
 
 export default function About() {
   const img = useRef<HTMLDivElement>(null), h2 = useRef<HTMLHeadingElement>(null);
   const [seen, setSeen] = useState(false);
-  const pal = palette[useTheme()];
   useEffect(() => lineReveal(h2.current!), []);
   useEffect(() => {
     const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setSeen(true); io.disconnect(); } }, { threshold: 0.4 });
@@ -19,9 +22,7 @@ export default function About() {
   return (
     <section className="about grid" id="about">
       <div ref={img} className="about__img">
-        <AsciiPortrait className="about__ascii" src={profile.pfp.density} bg="transparent" fg={pal.fg} accent={pal.signal} mute={pal.mute}
-          eyeBar={profile.pfp.eyeBar} intro={seen} fit="cover" cellWidth={typeof window !== "undefined" && innerWidth < 768 ? 6 : 7}
-          fontFamily='"Departure Mono", monospace' fontWeight={400} lensRadius={0.18} posterMask="/media/ascii/ascii-pfp-about-mask.webp" />
+        <HalftonePortrait className="about__ht" place={place} cell={cell} fade={fade} eyeBar={profile.pfp.eyeBar} intro={seen} />
       </div>
       <div className="about__copy">
         <div><span className="meta">{about.label}</span><h2 ref={h2}>{about.title}</h2></div>
