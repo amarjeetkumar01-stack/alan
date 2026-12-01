@@ -69,7 +69,8 @@ export default function WorksCarousel() {
 
     const build = () => {
       st.querySelectorAll(".wc-card").forEach((n) => n.remove()); slots = [];
-      W = st.clientWidth; s = Math.max(0.72, Math.min(1.25, W / 1440)); if (W < 768) s = 0.78;
+      // cards are 12 % larger than the reference so the wider stage reads at a glance
+      W = st.clientWidth; s = 1.12 * Math.max(0.72, Math.min(1.25, W / 1440)); if (W < 768) s = 0.8;
       pitch = (C.card.w + C.card.gap) * s; N = Math.ceil(W / pitch) + 3;
       [-1, 0, 1].forEach((row, r) => {
         for (let i = 0; i < N; i++) {
@@ -136,13 +137,16 @@ export default function WorksCarousel() {
       <div className="shead grid"><span className="meta">{worksCopy.label}</span><h2 ref={h2}>{worksCopy.title}</h2><p>{worksCopy.sub}</p></div>
       <div ref={stage} className="wc-stage">
         <div className="wc-glow" aria-hidden="true" />
-        <div className="wc-pillar" aria-hidden="true">
-          <span className="wc-line" />
-          <svg className="wc-base" viewBox="0 0 100 200" preserveAspectRatio="none"><path d="M48.5 0 C48.5 120 46 150 0 200 L100 200 C54 150 51.5 120 51.5 0 Z" /></svg>
+        {/* pillar and tile share one centred column (grid centring, no translate), so they always sit on the scan line */}
+        <div className="wc-center">
+          <div className="wc-pillar" aria-hidden="true">
+            <span className="wc-line" />
+            <svg className="wc-base" viewBox="0 0 100 200" preserveAspectRatio="none"><path d="M48.5 0 C48.5 120 46 150 0 200 L100 200 C54 150 51.5 120 51.5 0 Z" /></svg>
+          </div>
+          <button ref={logo} className="wc-logobtn" type="button" aria-label={worksCopy.surgeLabel}>
+            <img className="wc-pfp" src={profile.pfp.tile} srcSet={`${profile.pfp.tile} 1x, ${profile.pfp.tile2x} 2x`} width={92} height={92} alt="" draggable={false} decoding="async" />
+          </button>
         </div>
-        <button ref={logo} className="wc-logobtn" type="button" aria-label={worksCopy.surgeLabel}>
-          <img className="wc-pfp" src={profile.pfp.tile} srcSet={`${profile.pfp.tile} 1x, ${profile.pfp.tile2x} 2x`} width={70} height={70} alt="" draggable={false} decoding="async" />
-        </button>
       </div>
       <p className="wc-hint meta">{worksCopy.hint}</p>
       <ul className="sr-only">{works.map((w) => <li key={w.slug}><a href={w.post}>{w.name}: {w.line}</a></li>)}</ul>

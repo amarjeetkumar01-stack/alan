@@ -1,4 +1,4 @@
-/* alann.site tokens. One direction: dark, type-led, monochrome, one blue signal. Nothing else. */
+/* alann.site tokens. Type-led, monochrome, one blue signal. Dark by default, light on request. */
 @font-face{font-family:"Switzer";src:url("/media/fonts/Switzer-Variable.woff2") format("woff2");font-weight:100 900;font-display:swap}
 @font-face{font-family:"Departure Mono";src:url("/media/fonts/DepartureMono-Regular.woff2") format("woff2");font-weight:400;font-display:swap}
 :root{
@@ -12,6 +12,13 @@
   --signal:#5B7CFF;    /* the only colour: status dot, eye bar, focus ring, active row bar (5.4:1) */
   --paper:#ECEAE4;     /* footer flips to bone */
   --ink:#0B0B0A;
+  --dot:#2E2E2B;       /* hero dot grid */
+  --card:#141413; --card-line:#2A2A27; --card-shadow:rgb(0 0 0/.8);
+  --skel:#0F0F0E; --skel-line:#1C1C1A; --skel-bar:#1F1F1D;
+  --signal-soft:#8FA4FF; --signal-rgb:91 124 255;
+  --tile-shadow:rgb(0 0 0/.85); --tile-ring:rgb(236 234 228/.05); --tile-ring-hi:rgb(236 234 228/.08); --tile-halo:rgb(236 234 228/.12);
+  --glass-tint:rgb(255 255 255/.18);
+  color-scheme:dark;
 
   /* type */
   --font-sans:"Switzer",ui-sans-serif,system-ui,sans-serif;
@@ -38,3 +45,19 @@
   --dur-1:.35s; --dur-2:.6s; --dur-3:.9s; --dur-4:1.2s;
 }
 @media (max-width:767px){:root{--cols:4;--gutter:12px}}
+
+/* light theme: same system, inverted. Contrast on --bg in brackets. The footer stays bone in both themes. */
+[data-theme="light"]{
+  --bg:#F4F4F2; --bg-2:#EAEAE6; --line:#D9D8D3;
+  --fg:#0B0B0A;        /* (17.9:1) */
+  --fg-2:#4A4945;      /* (8.2:1) */
+  --mute:#6A6863;      /* (5.1:1) */
+  --signal:#2F4FE0;    /* (5.8:1) */
+  --dot:#D0CFC9;
+  --card:#FBFBFA; --card-line:#DEDDD8; --card-shadow:rgb(20 20 18/.14);
+  --skel:#ECECE8; --skel-line:#E1E0DB; --skel-bar:#DCDBD6;
+  --signal-soft:#2440C8; --signal-rgb:47 79 224;
+  --tile-shadow:rgb(20 20 18/.28); --tile-ring:rgb(11 11 10/.05); --tile-ring-hi:rgb(11 11 10/.08); --tile-halo:rgb(47 79 224/.14);
+  --glass-tint:rgb(255 255 255/.55);
+  color-scheme:light;
+}

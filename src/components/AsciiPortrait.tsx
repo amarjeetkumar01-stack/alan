@@ -12,7 +12,8 @@
  *  - `dissolve` (0..1, drive it from ScrollTrigger): cells drop out in a random order as the hero scrolls away.
  *
  * Pass bg="transparent" to draw only the glyphs (premultiplied alpha) so type behind the portrait shows through.
- * Fallbacks: prefers-reduced-motion -> static poster PNG. No WebGL, low-end device, Save-Data, slow first 90 frames
+ * Colours (fg, accent, mute) can change at any time, e.g. on a theme switch; they are uploaded every frame.
+ * Fallbacks: prefers-reduced-motion -> static poster PNG (or `posterMask`, painted in fg). No WebGL, low-end device, Save-Data, slow first 90 frames
  * or context loss -> pre-rendered loop video. Pauses off screen and when the tab is hidden.
  */
 import { useEffect, useRef, useState, type CSSProperties } from "react";
@@ -47,6 +48,8 @@ export type AsciiPortraitProps = {
   ramp?: string;
   fontFamily?: string; fontWeight?: number;
   poster?: string;
+  /** Alpha-only poster painted in `fg` through a CSS mask, so the fallback follows the theme. Also skips the video. */
+  posterMask?: string;
   fallback?: { mp4: string; webm?: string };
   forceMode?: "live" | "video" | "poster";
   className?: string; style?: CSSProperties;
@@ -150,30 +153,33 @@ export default function AsciiPortrait({
   fontFamily = `"Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace`,
   fontWeight = 600,
   poster = "/media/ascii/ascii-pfp-poster-bone.webp",
+  posterMask,
   fallback = { mp4: "/media/ascii/ascii-pfp-loop-800.mp4", webm: "/media/ascii/ascii-pfp-loop-800.webm" },
   forceMode, className, style, onReady,
 }: AsciiPortraitProps) {
   const wrap = useRef<HTMLDivElement>(null);
   const cvs = useRef<HTMLCanvasElement>(null);
   const vid = useRef<HTMLVideoElement>(null);
-  const live = useRef({ intro, dissolve });
-  live.current.intro = intro; live.current.dissolve = dissolve;
+  const live = useRef({ intro, dissolve, fg, accent, mute });
+  // colours are read every frame, so a theme switch recolours the glyphs without rebuilding the context or replaying the intro
+  Object.assign(live.current, { intro, dissolve, fg, accent, mute });
+  const noVideo = !!posterMask;
   // decide before the first render: a low-end phone should never build the WebGL context it is about to drop,
   // and the fallback's poster starts loading straight away
   const [mode, setMode] = useState<"live" | "video" | "poster">(() => {
     if (forceMode) return forceMode;
     if (typeof window === "undefined") return "live";
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return "poster";
-    return lowEnd() ? "video" : "live";
+    return lowEnd() ? (noVideo ? "poster" : "video") : "live";
   });
 
   useEffect(() => {
     ensureBaseStyle();
     if (forceMode) return setMode(forceMode);
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return setMode("poster");
-    if (lowEnd()) return setMode("video");
+    if (lowEnd()) return setMode(noVideo ? "poster" : "video");
     setMode("live");
-  }, [forceMode]);
+  }, [forceMode, noVideo]);
 
   useEffect(() => {
     if (mode !== "live") return;
@@ -196,7 +202,8 @@ export default function AsciiPortrait({
     if (mask) { const mi = new Image(); mi.crossOrigin = "anonymous"; mi.src = mask; mi.onload = () => { if (disposed) return;
       gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, maskTex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, mi);
       gl.useProgram(prog); gl.uniform1f(U("uHasMask"), 1); }; }
-    gl.uniform3fv(U("uFg"), rgb(fg)); gl.uniform3fv(U("uBg"), rgb(bg === "transparent" ? maskFill : bg)); gl.uniform1f(U("uClear"), bg === "transparent" ? 1 : 0); gl.uniform3fv(U("uAcc"), rgb(accent)); gl.uniform3fv(U("uMute"), rgb(mute));
+    gl.uniform3fv(U("uBg"), rgb(bg === "transparent" ? maskFill : bg)); gl.uniform1f(U("uClear"), bg === "transparent" ? 1 : 0);
+    const uFg = U("uFg"), uAcc = U("uAcc"), uMute = U("uMute");
     gl.uniform4fv(U("uBar"), eyeBar ?? [0, 0, 0, 0]);
     const uGrid = U("uGrid"), uCount = U("uCount"), uTime = U("uTime"), uReveal = U("uReveal"), uDissolve = U("uDissolve"),
       uAspect = U("uAspect"), uRadius = U("uRadius"), uMouse = U("uMouse"), uMouseAmt = U("uMouseAmt"), uBarOff = U("uBarOff"), uMap = U("uMap");
@@ -252,6 +259,7 @@ export default function AsciiPortrait({
       m.x += (m.tx - m.x) * 0.12; m.y += (m.ty - m.y) * 0.12; m.amt += (m.tamt - m.amt) * 0.08;
       if (now > nextGlitch) { barOff = ((Math.random() < 0.5 ? -1 : 1) * (1 + Math.floor(Math.random() * 3))) / cols; glitchEnd = now + 120; nextGlitch = now + 3000 + Math.random() * 2000; }
       if (now > glitchEnd) barOff = 0;
+      gl.uniform3fv(uFg, rgb(live.current.fg)); gl.uniform3fv(uAcc, rgb(live.current.accent)); gl.uniform3fv(uMute, rgb(live.current.mute));
       gl.uniform1f(uTime, now / 1000); gl.uniform1f(uReveal, reveal); gl.uniform1f(uDissolve, live.current.dissolve);
       gl.uniform2f(uMouse, m.x, m.y); gl.uniform1f(uMouseAmt, lensRadius > 0 ? m.amt : 0); gl.uniform1f(uBarOff, barOff * mapW);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
@@ -273,7 +281,7 @@ export default function AsciiPortrait({
       gl.getExtension("WEBGL_lose_context")?.loseContext();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mode, src, mask, maskFill, fg, bg, accent, mute, cellWidth, lensRadius, ramp, fontFamily, fontWeight, fit, ...(crop as number[]), ...((eyeBar ?? [0, 0, 0, 0]) as number[])]);
+  }, [mode, src, mask, maskFill, bg, cellWidth, lensRadius, ramp, fontFamily, fontWeight, fit, ...(crop as number[]), ...((eyeBar ?? [0, 0, 0, 0]) as number[])]);
 
   useEffect(() => {
     if (mode !== "video") return;
@@ -285,7 +293,9 @@ export default function AsciiPortrait({
   return (
     <div ref={wrap} className={className} data-ascii-mode={mode} role="img" aria-label="Portrait of Alan drawn in ASCII characters"
       style={{ overflow: "hidden", background: bg === "transparent" ? "none" : bg, ...style }}>
-      {mode === "poster" && <img src={poster} alt="" style={{ ...fill, objectFit: fit }} />}
+      {mode === "poster" && (posterMask
+        ? <div style={{ ...fill, background: fg, WebkitMask: `url(${posterMask}) center/${fit} no-repeat`, mask: `url(${posterMask}) center/${fit} no-repeat` }} />
+        : <img src={poster} alt="" style={{ ...fill, objectFit: fit }} />)}
       {mode === "live" && <canvas ref={cvs} style={fill} />}
       {mode === "video" && (
         <video ref={vid} muted loop playsInline autoPlay preload="metadata" poster={poster} style={{ ...fill, objectFit: fit }}>

@@ -3,6 +3,7 @@ import { useEffect, useRef } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import LiquidGlass from "./LiquidGlass";
+import ThemeToggle from "./ThemeToggle";
 import { nav, contact } from "../content";
 import { reduced } from "../motion";
 
@@ -18,6 +19,7 @@ export default function NavPill() {
   return (
     <div ref={el} className="navpill-wrap"><LiquidGlass as="nav" className="navpill" radius={999} bezel={14} refraction={30} chroma={0.04} aria-label="Main">
       {nav.slice(0, 3).map((n) => <a key={n.href} href={n.href}>{n.label}</a>)}
+      <ThemeToggle className="navpill__theme" />
       <a className="navpill__cta" href={contact.cta.href} target="_blank" rel="noopener noreferrer">let's talk</a>
     </LiquidGlass></div>
   );

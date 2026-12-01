@@ -1,40 +1,68 @@
 /**
- * Hero, after "Personal Showcase" (motionsites): a giant name marquee runs behind the portrait, tiny grid text sits in
- * the corners. Here the portrait is Alan's live ASCII pfp (bone glyphs, transparent canvas, blue eye bar).
- * Layers: marquee (z1) < ascii portrait (z2, bottom-centred, fades into bg at its base) < top/bottom grid text (z3).
- * Motion: marquee 5.5 vw/s + scroll velocity; ASCII intro decode starts when the preloader lifts; h1 lineReveal.
+ * Hero, laid out after the reference Alan sent (Nexara): a framed top bar (name / sections / theme + let's talk),
+ * the line on the left with its first words dimmed, the three bio lines and the telegram button on the right,
+ * the halftone portrait rising out of a dot field, and a strip of the launches he wrote for along the bottom.
+ * Copy is unchanged from content.ts. One moment on load: the line rises while the portrait's dots grow in.
  */
 import { useEffect, useRef } from "react";
-import AsciiPortrait from "./AsciiPortrait";
-import { profile, nav, contact } from "../content";
+import HalftonePortrait, { type Place } from "./HalftonePortrait";
+import ThemeToggle from "./ThemeToggle";
+import { profile, nav, contact, works, worksCopy } from "../content";
 import { marquee, lineReveal } from "../motion";
 
+// figure: rises from the strip, a touch right of centre so the hair clears the end of the headline
+const place: Place = (w, h) => {
+  if (w < 768) { const size = Math.min(w * 1.08, h * 0.6); return { x: (w - size) / 2, y: h - size * 0.97, size }; }
+  const size = Math.min(h * 0.86, w * 0.48, 960);
+  return { x: w * 0.54 - size / 2, y: h - size * 0.95, size };
+};
+const cell = (w: number) => (w < 768 ? 7 : w > 1800 ? 11 : 9);
+
 export default function Hero({ ready }: { ready: boolean }) {
-  const track = useRef<HTMLDivElement>(null), h1 = useRef<HTMLHeadingElement>(null);
-  useEffect(() => marquee(track.current!), []);
-  useEffect(() => (ready ? lineReveal(h1.current!, { scroll: false, delay: 0.2 }) : undefined), [ready]);
-  const words = Array.from({ length: 6 }, () => profile.marquee);
+  const h1 = useRef<HTMLHeadingElement>(null), track = useRef<HTMLDivElement>(null);
+  useEffect(() => (ready ? lineReveal(h1.current!, { scroll: false, delay: 0.15 }) : undefined), [ready]);
+  useEffect(() => marquee(track.current!, 1.6), []);
+  const words = profile.intro.split(" ");
+  const ext = { target: "_blank", rel: "noopener noreferrer" };
+
   return (
     <section className="hero" id="home">
-      <div className="hero__top grid">
-        <a className="brand" href="#home">{profile.name}<span className="meta"><i className="dot" />{profile.status}</span></a>
+      <HalftonePortrait className="hero__field" place={place} cell={cell} eyeBar={profile.pfp.eyeBar} intro={ready} />
+      <div className="hero__frame" aria-hidden="true" />
+
+      <header className="hero__bar">
+        <a className="brand" href="#home">{profile.name}</a>
         <nav aria-label="Sections">{nav.map((n) => <a key={n.href} className="ulink" href={n.href}>{n.label}</a>)}</nav>
-        <div className="socials">
-          <a className="ulink" href={profile.links.x} target="_blank" rel="noopener noreferrer">x</a>
-          <a className="ulink" href={profile.links.telegram} target="_blank" rel="noopener noreferrer">telegram</a>
-          <a className="ulink" href={`mailto:${profile.links.email}`}>email</a>
+        <div className="hero__actions">
+          <ThemeToggle />
+          <a className="pill pill--solid" href={contact.cta.href} {...ext}>let's talk</a>
         </div>
-        <a className="talk ulink" href={contact.cta.href} target="_blank" rel="noopener noreferrer">let's talk</a>
+      </header>
+
+      <div className="hero__main">
+        <div className="hero__copy">
+          <span className="hero__status meta"><i className="dot" />{profile.status}</span>
+          <h1 ref={h1}><span className="hero__dim">{words.slice(0, 2).join(" ")}</span> {words.slice(2).join(" ")}</h1>
+        </div>
+        <div className="hero__side">
+          <ul>{profile.meta.map((m) => <li key={m}>{m}</li>)}</ul>
+          <a className="pill" href={contact.cta.href} {...ext}>{contact.cta.label}</a>
+        </div>
       </div>
-      <div className="hero__marquee" aria-hidden="true"><div ref={track} className="hero__marquee-track">{[...words, ...words].map((w, i) => <span key={i}>{w}</span>)}</div></div>
-      <AsciiPortrait className="hero__portrait" src={profile.pfp.density} mask="/media/pfp/pfp-mask-512.png" maskFill="#0B0B0A" fg="#ECEAE4" bg="transparent" accent="#5B7CFF" mute="#3A3A37"
-        eyeBar={profile.pfp.eyeBar} intro={ready} fontFamily='"Departure Mono", monospace' cellWidth={typeof window !== "undefined" && innerWidth < 768 ? 6 : 9}
-        poster="/media/ascii/ascii-pfp-poster-bone.webp" />
-      <div className="hero__bottom grid">
-        <hr className="rule" />
-        <div className="meta-l">{profile.meta.map((m) => <span key={m}>{m}</span>)}</div>
-        <h1 ref={h1}>{profile.intro}</h1>
-        <div className="meta-r meta"><span>{profile.handle}</span><span>scroll</span></div>
+
+      <div className="hero__strip">
+        <p>{worksCopy.sub}</p>
+        <div className="hero__logos">
+          <div ref={track} className="hero__logos-track">
+            {[0, 1].map((k) => (
+              <ul key={k} aria-hidden={k === 1 || undefined}>
+                {works.map((w) => (
+                  <li key={w.slug}><span className="hero__logo"><img src={w.logo} alt="" loading="lazy" decoding="async" /></span>{w.name}</li>
+                ))}
+              </ul>
+            ))}
+          </div>
+        </div>
       </div>
     </section>
   );
