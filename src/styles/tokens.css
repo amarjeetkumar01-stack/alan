@@ -37,7 +37,7 @@
 
   /* grid: 12 columns, full bleed */
   --cols:12; --gutter:20px; --margin:clamp(16px,2.2vw,32px);
-  --section-y:clamp(96px,14vw,200px);
+  --section-y:clamp(64px,8vw,120px);
 
   /* motion */
   --ease-out:cubic-bezier(.19,1,.22,1);      /* expo out */

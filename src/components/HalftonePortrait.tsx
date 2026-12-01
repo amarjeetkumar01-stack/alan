@@ -21,6 +21,10 @@ type Props = {
   cell?: number | ((w: number) => number);
   eyeBar?: [number, number, number, number] | null;
   intro?: boolean;
+  /** where the top of the figure fades into the grid, in image height (start, end). Smaller tiles fade less. */
+  fade?: [number, number];
+  /** hide from assistive tech when a parent already names it (the works tile button) */
+  decorative?: boolean;
   className?: string;
   style?: CSSProperties;
 };
@@ -34,6 +38,7 @@ uniform sampler2D uTone;
 uniform vec2 uGrid, uMouse;
 uniform vec4 uRect, uBar;
 uniform float uTime, uReveal, uAA, uMouseAmt, uAspect, uInvert;
+uniform vec2 uFade;
 uniform vec3 uFg, uDot, uAcc;
 float h1(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 vec2 tone(vec2 iu){ if(any(lessThan(iu,vec2(0.)))||any(greaterThan(iu,vec2(1.))))return vec2(0.); return texture2D(uTone,iu).rg; }
@@ -47,7 +52,7 @@ void main(){
   vec2 s=(tone(iu+vec2(-hs.x,-hs.y))+tone(iu+vec2(hs.x,-hs.y))+tone(iu+vec2(-hs.x,hs.y))+tone(iu+vec2(hs.x,hs.y)))*.25;
   float m=smoothstep(.3,.7,s.g);
   float tn=mix(s.r,1.-s.r,uInvert);
-  float fade=smoothstep(.04,.34,iu.y);
+  float fade=smoothstep(uFade.x,uFade.y,iu.y);
   float r=mix(.105,mix(.48,.43,uInvert),pow(tn,.85))*m*fade;
   r*=1.+.3*lens;
   vec3 col=uFg;
@@ -75,7 +80,7 @@ function lowEnd() {
   return !!n.connection?.saveData || (n.deviceMemory ?? 8) <= 2 || (n.hardwareConcurrency ?? 8) <= 2;
 }
 
-export default function HalftonePortrait({ src = "/media/pfp/pfp-halftone-512.png", place, cell = 9, eyeBar = null, intro = true, className, style }: Props) {
+export default function HalftonePortrait({ src = "/media/pfp/pfp-halftone-512.png", place, cell = 9, eyeBar = null, intro = true, fade = [0.04, 0.34], decorative = false, className, style }: Props) {
   const wrap = useRef<HTMLDivElement>(null), cvs = useRef<HTMLCanvasElement>(null);
   const theme = useTheme();
   const [mode, setMode] = useState<"live" | "poster">(() => {
@@ -104,7 +109,7 @@ export default function HalftonePortrait({ src = "/media/pfp/pfp-halftone-512.pn
     const tex = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex);
     [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T].forEach((p) => gl.texParameteri(gl.TEXTURE_2D, p, gl.CLAMP_TO_EDGE));
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-    gl.uniform1i(U("uTone"), 0); gl.uniform4fv(U("uBar"), eyeBar ?? [0, 0, 0, 0]);
+    gl.uniform1i(U("uTone"), 0); gl.uniform4fv(U("uBar"), eyeBar ?? [0, 0, 0, 0]); gl.uniform2f(U("uFade"), fade[0], fade[1]);
     const uGrid = U("uGrid"), uRect = U("uRect"), uTime = U("uTime"), uReveal = U("uReveal"), uAA = U("uAA"), uMouse = U("uMouse"),
       uMouseAmt = U("uMouseAmt"), uAspect = U("uAspect"), uInvert = U("uInvert"), uFg = U("uFg"), uDot = U("uDot"), uAcc = U("uAcc");
 
@@ -182,10 +187,11 @@ export default function HalftonePortrait({ src = "/media/pfp/pfp-halftone-512.pn
       gl.getExtension("WEBGL_lose_context")?.loseContext();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mode, src, ...(eyeBar ?? [0, 0, 0, 0])]);
+  }, [mode, src, fade[0], fade[1], ...(eyeBar ?? [0, 0, 0, 0])]);
 
   return (
-    <div ref={wrap} className={className} data-halftone={mode} role="img" aria-label="Portrait of Alan drawn in dots"
+    <div ref={wrap} className={className} data-halftone={mode}
+      {...(decorative ? { "aria-hidden": true } : { role: "img", "aria-label": "Portrait of Alan drawn in dots" })}
       style={{ position: "absolute", overflow: "hidden", ...style }}>
       {mode === "live" && <canvas ref={cvs} style={{ position: "absolute", display: "block" }} />}
       {/* placed by CSS (container units, mirroring place()) so it paints on first render and can be the LCP image */}

@@ -31,6 +31,12 @@
 import { useEffect, useRef } from "react";
 import { works, worksCopy, profile } from "../content";
 import { lineReveal, reduced } from "../motion";
+import HalftonePortrait, { type Place } from "./HalftonePortrait";
+
+// the tile shows the same dot portrait as the hero, framed head and shoulders, on its own small dot grid
+const tilePlace: Place = (w, h) => { const size = w * 1.12; return { x: (w - size) / 2, y: h - size * 0.97, size }; };
+const tileCell = (w: number) => (w < 100 ? 2.5 : 3);
+const tileFade: [number, number] = [0, 0.16];
 
 export const CONVEYOR = {
   idlePerW: 74 / 1440,      // px/s per px of stage width
@@ -144,7 +150,7 @@ export default function WorksCarousel() {
             <svg className="wc-base" viewBox="0 0 100 200" preserveAspectRatio="none"><path d="M48.5 0 C48.5 120 46 150 0 200 L100 200 C54 150 51.5 120 51.5 0 Z" /></svg>
           </div>
           <button ref={logo} className="wc-logobtn" type="button" aria-label={worksCopy.surgeLabel}>
-            <img className="wc-pfp" src={profile.pfp.tile} srcSet={`${profile.pfp.tile} 1x, ${profile.pfp.tile2x} 2x`} width={92} height={92} alt="" draggable={false} decoding="async" />
+            <HalftonePortrait className="wc-ht" place={tilePlace} cell={tileCell} fade={tileFade} eyeBar={profile.pfp.eyeBar} decorative />
           </button>
         </div>
       </div>
